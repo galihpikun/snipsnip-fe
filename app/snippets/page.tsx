@@ -1,8 +1,8 @@
 import { SnippetGrid } from "@/components/custom-components/cards/mysnippets";
+import { DialogAddSnippet } from "@/components/custom-components/modal/addSnippets";
 import { Sidebar } from "@/components/custom-components/navigation/sidebar";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
 export default function SnippetsPage() {
   return (
@@ -36,10 +36,7 @@ export default function SnippetsPage() {
             </div>
 
             {/* Button New Snippet (Lebar otomatis di desktop, penuh di mobile) */}
-            <Button className="bg-[#6366f1] hover:bg-[#4f46e5] text-white flex items-center justify-center gap-2 px-4 py-5 rounded-lg font-medium shadow-lg shadow-indigo-500/10 shrink-0">
-              <Plus className="h-4 w-4" />
-              <span className="text-sm">New Snippet</span>
-            </Button>
+           <DialogAddSnippet ></DialogAddSnippet>
           </div>
         </nav>
 

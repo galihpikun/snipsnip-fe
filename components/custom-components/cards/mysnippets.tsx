@@ -9,40 +9,35 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Code2, Plus, Folder, Clock, Link2, Layers } from "lucide-react";
+import {
+  Code2,
+  Plus,
+  Folder,
+  Clock,
+  Layers,
+  Loader2,
+  Trash,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+import Cookies from "js-cookie";
+import { useState, useEffect } from "react";
+import { API_URL } from "@/lib/api";
+import { DeleteAlertDialog } from "../modal/alertDeleteSnippet";
+import useSWR, { useSWRConfig } from "swr";
 
-// Dummy data dari backend yang Anda berikan
-const backendResponse = {
-  code: 200,
-  success: true,
-  message: "Snippets berhasil diambil",
-  data: [
-    {
-      id: "11cf9c80-1c4f-44fe-9b5f-97a3caa97c47",
-      created_at: "2026-06-20T12:45:52.651Z",
-      updated_at: "2026-06-20T12:45:52.651Z",
-      owner: 1,
-      title: "Mobile Video Show",
-      description: "Code Video buat react native expo",
-      framework: "React Native",
-      language: "Typescript",
-      _count: { snippets_files: 0 },
-    },
-    {
-      id: "7c46a059-41be-4a92-b954-83b1fa486e7a",
-      created_at: "2026-06-20T11:56:03.730Z",
-      updated_at: "2026-06-20T12:34:49.545Z",
-      owner: 1,
-      title: "Express Auth JWT",
-      description:
-        "Autentikasi Code buat Express js dengan JsonWebToken buat validasi",
-      framework: "Express.js",
-      language: "Javascript",
-      _count: { snippets_files: 2 },
-    },
-  ],
-};
+interface SnippetItem {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  owner: number;
+  title: string;
+  description: string;
+  framework: string;
+  language: string;
+  _count: {
+    snippets_files: number;
+  };
+}
 
 // Fungsi pembantu sederhana untuk format waktu relatif (wajar & simpel)
 function formatRelativeTime(dateString: string) {
@@ -53,26 +48,66 @@ function formatRelativeTime(dateString: string) {
   return `${days}d ago`;
 }
 
+const fetcher = async ([url, framework, language]: [string, string, string]) => {
+  const query = new URLSearchParams();
+  if (framework) query.append("framework", framework);
+  if (language) query.append("language", language);
+
+  const response = await fetch(`${url}?${query.toString()}`, {
+    headers: {
+      Authorization: `Bearer ${Cookies.get("token")}`,
+    },
+  });
+  const result = await response.json();
+  return result.data;
+};
+
 export function SnippetGrid() {
-  const snippets = backendResponse.data || [];
+  const [framework, setFramework] = useState<string>("");
+  const [language, setLanguage] = useState<string>("");
+
+
+  // URL ini berperan sebagai "KEY" unik untuk cache SWR
+  const { data: snippets, error, isLoading } = useSWR<SnippetItem[]>(
+  [`${API_URL}/api/snippets`, framework, language], // <--- Ini Array Key-nya!
+  fetcher
+);
+
+  // Jika sedang loading atau data belum siap
+  if (isLoading || !snippets) {
+    return (
+      <div className="p-5 flex items-center gap-2 text-white">
+        <Loader2 className="animate-spin" />
+        Loading Snippets...
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 w-full text-zinc-200">
       {/* --- SECTION HEAD & FILTERS --- */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-4">
-       
         {/* Bar Filter Sederhana */}
         <div className="flex items-center gap-3">
-          <select className="bg-[#121316] text-sm text-zinc-300 border border-zinc-800 rounded-lg px-3 py-2 outline-none focus:border-indigo-500">
+          <select
+            value={framework}
+            onChange={(e) => setFramework(e.target.value)}
+            className="bg-[#121316] text-sm text-zinc-300 border border-zinc-800 rounded-lg px-3 py-2 outline-none focus:border-indigo-500">
             <option value="">All Frameworks</option>
-            <option value="react-native">React Native</option>
-            <option value="express">Express.js</option>
+            {/* Sesuaikan value dengan teks database asli */}
+            <option value="React Native">React Native</option>
+            <option value="Express.js">Express.js</option>
           </select>
 
-          <select className="bg-[#121316] text-sm text-zinc-300 border border-zinc-800 rounded-lg px-3 py-2 outline-none focus:border-indigo-500">
+          {/* 2. Ikat select Language ke state */}
+          <select
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+            className="bg-[#121316] text-sm text-zinc-300 border border-zinc-800 rounded-lg px-3 py-2 outline-none focus:border-indigo-500">
             <option value="">All Languages</option>
-            <option value="typescript">Typescript</option>
-            <option value="javascript">Javascript</option>
+            {/* Sesuaikan value dengan teks database asli */}
+            <option value="Typescript">Typescript</option>
+            <option value="Javascript">Javascript</option>
           </select>
         </div>
       </div>
@@ -117,9 +152,7 @@ export function SnippetGrid() {
                       {item.title}
                     </h3>
                   </div>
-                  <button className="text-zinc-500 hover:text-white transition-colors">
-                    <Link2 className="h-4 w-4" />
-                  </button>
+                  <DeleteAlertDialog snipId={item.id}></DeleteAlertDialog>
                 </div>
 
                 <p className="text-sm text-zinc-400 line-clamp-2 min-h-[40px] mb-5">
@@ -154,8 +187,6 @@ export function SnippetGrid() {
               </div>
             </div>
           ))}
-
-         
         </div>
       )}
     </div>
