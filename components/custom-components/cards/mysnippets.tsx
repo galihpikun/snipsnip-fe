@@ -14,16 +14,15 @@ import {
   Plus,
   Folder,
   Clock,
-  Layers,
   Loader2,
-  Trash,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import Cookies from "js-cookie";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { API_URL } from "@/lib/api";
+import Link from "next/link";
 import { DeleteAlertDialog } from "../modal/alertDeleteSnippet";
-import useSWR, { useSWRConfig } from "swr";
+import { DialogAddSnippet } from "../modal/addSnippets";
+import useSWR from "swr";
 
 interface SnippetItem {
   id: string;
@@ -68,7 +67,7 @@ export function SnippetGrid() {
 
 
   // URL ini berperan sebagai "KEY" unik untuk cache SWR
-  const { data: snippets, error, isLoading } = useSWR<SnippetItem[]>(
+  const { data: snippets, isLoading } = useSWR<SnippetItem[]>(
   [`${API_URL}/api/snippets`, framework, language], // <--- Ini Array Key-nya!
   fetcher
 );
@@ -129,9 +128,11 @@ export function SnippetGrid() {
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent className="mt-6">
-              <Button className="bg-[#6366f1] hover:bg-[#4f46e5] text-white gap-2">
-                <Plus className="h-4 w-4" /> Add your first snippet
-              </Button>
+              <DialogAddSnippet>
+                <Button className="bg-[#6366f1] hover:bg-[#4f46e5] text-white gap-2 cursor-pointer">
+                  <Plus className="h-4 w-4" /> Add your first snippet
+                </Button>
+              </DialogAddSnippet>
             </EmptyContent>
           </Empty>
         </div>
@@ -144,24 +145,26 @@ export function SnippetGrid() {
               {/* Bagian Atas Card */}
               <div>
                 <div className="flex items-start justify-between gap-4 mb-3">
-                  <div className="flex items-center gap-3">
+                  <Link href={`/snippets/${item.id}`} className="flex items-center gap-3 min-w-0">
                     <div className="p-2 bg-zinc-900 rounded-lg text-indigo-400">
                       <Code2 className="h-5 w-5" />
                     </div>
                     <h3 className="font-bold text-white group-hover:text-indigo-400 transition-colors line-clamp-1">
                       {item.title}
                     </h3>
-                  </div>
+                  </Link>
                   <DeleteAlertDialog snipId={item.id}></DeleteAlertDialog>
                 </div>
 
-                <p className="text-sm text-zinc-400 line-clamp-2 min-h-[40px] mb-5">
-                  {item.description}
-                </p>
+                <Link href={`/snippets/${item.id}`}>
+                  <p className="text-sm text-zinc-400 line-clamp-2 min-h-[40px] mb-5">
+                    {item.description}
+                  </p>
+                </Link>
               </div>
 
               {/* Bagian Tengah & Bawah Card */}
-              <div className="space-y-4">
+              <Link href={`/snippets/${item.id}`} className="space-y-4">
                 {/* Badges/Tags */}
                 <div className="flex flex-wrap gap-2">
                   <span className="text-[11px] font-bold tracking-wide uppercase px-2.5 py-1 bg-indigo-500/10 text-indigo-400 rounded-md">
@@ -184,7 +187,7 @@ export function SnippetGrid() {
                     Updated {formatRelativeTime(item.updated_at)}
                   </span>
                 </div>
-              </div>
+              </Link>
             </div>
           ))}
         </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { DialogAddSnippet } from "@/components/custom-components/modal/addSnippets";
 import {
   LayoutGrid,
   Code2,
@@ -105,16 +106,15 @@ export function Sidebar() {
         {/* --- SECTION BAWAH (Tombol & Menu Bawah) --- */}
         <div className="p-4 space-y-4 border-t border-zinc-900">
           {/* Tombol + New Snippet Ungu */}
-          <Button 
-            className="w-full bg-[#6366f1] hover:bg-[#4f46e5] text-white flex items-center justify-center gap-2 py-5 rounded-xl font-medium shadow-lg shadow-indigo-500/10"
-            onClick={() => {
-              // Aksi tambah snippet di sini
-              setIsOpen(false);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            New Snippet
-          </Button>
+          <DialogAddSnippet>
+            <Button 
+              className="w-full bg-[#6366f1] hover:bg-[#4f46e5] text-white flex items-center justify-center gap-2 py-5 rounded-xl font-medium shadow-lg shadow-indigo-500/10 cursor-pointer"
+              onClick={() => setIsOpen(false)}
+            >
+              <Plus className="h-4 w-4" />
+              New Snippet
+            </Button>
+          </DialogAddSnippet>
 
           {/* Menu Help & Logout */}
           <div className="space-y-1 pt-2">
