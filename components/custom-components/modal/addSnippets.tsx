@@ -14,20 +14,31 @@ import {
 import { Field, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Plus } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { API_URL } from "@/lib/api";
 import Cookies from "js-cookie";
 import { useSWRConfig } from "swr";
+
+const FRAMEWORK_PRESETS = [
+  "Next.js",
+  "React",
+  "React Native",
+  "Express.js",
+  "Node.js",
+  "NestJS",
+];
+
+const LANGUAGE_PRESETS = [
+  "Typescript",
+  "Javascript",
+  "Python",
+  "Go",
+  "Rust",
+  "SQL",
+];
 
 interface DialogAddSnippetProps {
   children?: React.ReactNode;
@@ -37,6 +48,7 @@ export function DialogAddSnippet({ children }: DialogAddSnippetProps) {
   const { mutate } = useSWRConfig();
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const [formData, setFormData] = useState({
     title: "",
@@ -52,35 +64,31 @@ export function DialogAddSnippet({ children }: DialogAddSnippetProps) {
       framework: "",
       language: "",
     });
+    setFormError("");
   }
 
-  function handleInputChanges({
-    name,
-    value,
-  }: {
-    name: string;
-    value: string;
-  }) {
-    setFormData((prevData) => ({
-      ...prevData,
+  function handleFieldChange(name: keyof typeof formData, value: string) {
+    setFormError("");
+    setFormData((prev) => ({
+      ...prev,
       [name]: value,
     }));
   }
 
-  async function handleSubmit() {
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
     if (
-      !formData.title ||
-      !formData.description ||
-      !formData.framework ||
-      !formData.language
+      !formData.title.trim() ||
+      !formData.description.trim() ||
+      !formData.framework.trim() ||
+      !formData.language.trim()
     ) {
-      toast.warning("Please fill in all the fields", {
-        position: "top-center",
-      });
+      setFormError("Fill in the title, description, framework, and language.");
       return;
     }
 
     setIsSubmitting(true);
+    setFormError("");
     try {
       const response = await fetch(`${API_URL}/api/snippets`, {
         method: "POST",
@@ -88,128 +96,194 @@ export function DialogAddSnippet({ children }: DialogAddSnippetProps) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${Cookies.get("token")}`,
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          title: formData.title.trim(),
+          description: formData.description.trim(),
+          framework: formData.framework.trim(),
+          language: formData.language.trim(),
+        }),
       });
 
+      const result = await response.json().catch(() => ({}));
+
       if (response.ok) {
-        toast.success("Berhasil Menambahkan Snippet!", {
-          position: "top-center",
-        });
+        toast.success("Snippet created");
         resetForm();
         setOpen(false);
 
         mutate(
           (key) =>
             (Array.isArray(key) && key[0] === `${API_URL}/api/snippets`) ||
-            (typeof key === "string" && key.startsWith(`${API_URL}/api/snippets`)),
+            (typeof key === "string" &&
+              key.startsWith(`${API_URL}/api/snippets`)),
           undefined,
           { revalidate: true },
         );
       } else {
-        toast.error("Gagal menambahkan snippet dari database");
+        setFormError(result.message || "Could not create snippet.");
       }
     } catch {
-      toast.error("Failed to add snippet, Please try again!", {
-        position: "top-center",
-      });
+      setFormError("Network error. Check your connection and try again.");
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (!nextOpen) resetForm();
+      }}
+    >
       <DialogTrigger asChild>
         {children || (
-          <Button className="bg-[#6366f1] hover:bg-[#4f46e5] text-white flex items-center justify-center gap-2 px-4 py-5 rounded-lg font-medium shadow-lg shadow-indigo-500/10 shrink-0">
-            <Plus className="h-4 w-4" />
-            <span className="text-sm">New Snippet</span>
+          <Button
+            type="button"
+            className="h-10 bg-[#4f46e5] hover:bg-[#4338ca] text-white flex items-center justify-center gap-2 px-4 rounded-lg font-medium shrink-0 transition-colors"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            <span>New snippet</span>
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add Snippet</DialogTitle>
-          <DialogDescription>
-            Add your Snippet over here, enter title, description, framework and language.
+          <DialogTitle className="text-lg font-semibold text-white">
+            Create snippet
+          </DialogTitle>
+          <DialogDescription className="text-zinc-400">
+            Group related files under a single title, framework, and language.
           </DialogDescription>
         </DialogHeader>
-        <FieldGroup>
-          <Field>
-            <Label htmlFor="add-title">Snippet Title</Label>
-            <Input
-              id="add-title"
-              name="title"
-              placeholder="Auth JWT"
-              onChange={(e) => handleInputChanges(e.target)}
-              value={formData.title}
-            />
-          </Field>
-          <Field>
-            <Label htmlFor="add-description">Snippet Description</Label>
-            <Input
-              id="add-description"
-              name="description"
-              placeholder="Authentikasi JWT untuk backend"
-              onChange={(e) => handleInputChanges(e.target)}
-              value={formData.description}
-            />
-          </Field>
 
-          <Field>
-            <Label>Framework</Label>
-            <Select
-              value={formData.framework}
-              onValueChange={(value) =>
-                handleInputChanges({ name: "framework", value })
-              }>
-              <SelectTrigger className="w-45">
-                <SelectValue placeholder="Framework" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="React Native" className="text-emerald-400">
-                    React Native
-                  </SelectItem>
-                  <SelectItem value="Express.js" className="text-yellow-400">
-                    Express.js
-                  </SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <FieldGroup className="gap-4">
+            <Field>
+              <Label htmlFor="add-title" className="text-zinc-200">
+                Title
+              </Label>
+              <Input
+                id="add-title"
+                name="title"
+                placeholder="JWT auth middleware"
+                className="h-10 bg-[#0b0c0e]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30"
+                onChange={(e) => handleFieldChange("title", e.target.value)}
+                value={formData.title}
+                required
+              />
+            </Field>
 
-          <Field>
-            <Label>Language</Label>
-            <Select
-              value={formData.language}
-              onValueChange={(value) =>
-                handleInputChanges({ name: "language", value })
-              }>
-              <SelectTrigger className="w-45">
-                <SelectValue placeholder="Language" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="Typescript" className="text-emerald-400">
-                    Typescript
-                  </SelectItem>
-                  <SelectItem value="Javascript" className="text-yellow-400">
-                    Javascript
-                  </SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-        </FieldGroup>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline">Cancel</Button>
-          </DialogClose>
-          <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
-            Save changes
-          </Button>
-        </DialogFooter>
+            <Field>
+              <Label htmlFor="add-description" className="text-zinc-200">
+                Description
+              </Label>
+              <Textarea
+                id="add-description"
+                name="description"
+                rows={3}
+                placeholder="Short note explaining when and how to reuse this snippet."
+                className="bg-[#0b0c0e]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30 resize-none"
+                onChange={(e) => handleFieldChange("description", e.target.value)}
+                value={formData.description}
+                required
+              />
+            </Field>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field>
+                <Label htmlFor="add-framework" className="text-zinc-200">
+                  Framework
+                </Label>
+                <Input
+                  id="add-framework"
+                  name="framework"
+                  placeholder="e.g. Express.js"
+                  className="h-10 bg-[#0b0c0e]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30"
+                  onChange={(e) => handleFieldChange("framework", e.target.value)}
+                  value={formData.framework}
+                  required
+                />
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {FRAMEWORK_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => handleFieldChange("framework", preset)}
+                      className={`text-xs px-2 py-1 rounded-md border transition-colors ${
+                        formData.framework === preset
+                          ? "bg-indigo-500/20 border-indigo-400/50 text-indigo-200"
+                          : "bg-white/[0.03] border-white/[0.08] text-zinc-300 hover:bg-white/[0.07] hover:text-white"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+
+              <Field>
+                <Label htmlFor="add-language" className="text-zinc-200">
+                  Language
+                </Label>
+                <Input
+                  id="add-language"
+                  name="language"
+                  placeholder="e.g. Typescript"
+                  className="h-10 bg-[#0b0c0e]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30"
+                  onChange={(e) => handleFieldChange("language", e.target.value)}
+                  value={formData.language}
+                  required
+                />
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {LANGUAGE_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => handleFieldChange("language", preset)}
+                      className={`text-xs px-2 py-1 rounded-md border transition-colors ${
+                        formData.language === preset
+                          ? "bg-indigo-500/20 border-indigo-400/50 text-indigo-200"
+                          : "bg-white/[0.03] border-white/[0.08] text-zinc-300 hover:bg-white/[0.07] hover:text-white"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+            </div>
+          </FieldGroup>
+
+          {formError && (
+            <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/25 rounded-lg px-3 py-2">
+              {formError}
+            </p>
+          )}
+
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 border-white/[0.1] bg-transparent text-zinc-200 hover:bg-white/[0.06] hover:text-white"
+              >
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="h-10 bg-[#4f46e5] hover:bg-[#4338ca] text-white gap-2"
+            >
+              {isSubmitting && (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              )}
+              Create snippet
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

@@ -12,23 +12,30 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { API_URL } from "@/lib/api";
-import { Trash } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import Cookies from "js-cookie";
 import { useSWRConfig } from "swr";
+import { useState } from "react";
 
 interface DeleteFileAlertDialogProps {
   fileId: string;
   filename: string;
-  onDeleted?: () => void;
+  onDeleted?: (fileId: string) => void;
 }
 
-export function DeleteFileAlertDialog({ fileId, filename, onDeleted }: DeleteFileAlertDialogProps) {
+export function DeleteFileAlertDialog({
+  fileId,
+  filename,
+  onDeleted,
+}: DeleteFileAlertDialogProps) {
   const { mutate } = useSWRConfig();
+  const [isDeleting, setIsDeleting] = useState(false);
 
   async function removeFile() {
+    setIsDeleting(true);
     try {
-      await fetch(`${API_URL}/api/snippet-files/${fileId}`, {
+      const res = await fetch(`${API_URL}/api/snippet-files/${fileId}`, {
         method: "DELETE",
         cache: "no-store",
         headers: {
@@ -36,49 +43,67 @@ export function DeleteFileAlertDialog({ fileId, filename, onDeleted }: DeleteFil
         },
       });
 
-      toast.success("File berhasil dihapus");
+      if (!res.ok) {
+        const result = await res.json().catch(() => ({}));
+        toast.error(result.message || "Could not delete file");
+        return;
+      }
+
+      toast.success(`Deleted ${filename}`);
 
       mutate(
         (key) =>
-          typeof key === "string" &&
-          key.startsWith(`${API_URL}/api/snippets`),
+          (Array.isArray(key) && key[0] === `${API_URL}/api/snippets`) ||
+          (typeof key === "string" &&
+            key.startsWith(`${API_URL}/api/snippets`)),
         undefined,
         { revalidate: true },
       );
 
-      onDeleted?.();
-    } catch (error) {
-      console.error(error);
-      toast.error("File gagal dihapus");
+      onDeleted?.(fileId);
+    } catch {
+      toast.error("Could not delete file. Please try again.");
+    } finally {
+      setIsDeleting(false);
     }
   }
 
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <div className="text-zinc-500 hover:text-red-500 p-1.5 rounded-md hover:bg-[#222225] transition-colors cursor-pointer">
-          <Trash className="h-3.5 w-3.5" />
-        </div>
+        <button
+          type="button"
+          aria-label={`Delete ${filename}`}
+          className="inline-flex size-8 items-center justify-center rounded-md text-zinc-400 hover:text-red-300 hover:bg-red-500/10 transition-colors shrink-0"
+        >
+          <Trash2 className="size-3.5" aria-hidden="true" />
+        </button>
       </AlertDialogTrigger>
-      <AlertDialogContent className="bg-[#121214] border-2 border-[#6366F1]">
+      <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-gray-50">
+          <AlertDialogTitle className="text-white text-lg font-semibold">
             Delete file?
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-gray-200">
-            This will permanently{" "}
-            <span className="text-red-500 font-medium">delete</span>{" "}
-            <span className="font-mono text-zinc-300">{filename}</span> from
-            this snippet.
+          <AlertDialogDescription className="text-zinc-400">
+            This removes{" "}
+            <span className="font-mono text-zinc-100">{filename}</span> from
+            this snippet permanently. You cannot undo this.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel className="h-10 border-white/[0.1] bg-transparent text-zinc-200 hover:bg-white/[0.06] hover:text-white">
+            Cancel
+          </AlertDialogCancel>
           <AlertDialogAction
-            className="bg-red-700 text-white hover:bg-red-900"
+            className="h-10 bg-red-600 text-white hover:bg-red-700 gap-2"
             variant="destructive"
-            onClick={removeFile}>
-            Delete
+            disabled={isDeleting}
+            onClick={removeFile}
+          >
+            {isDeleting && (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            )}
+            Delete file
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

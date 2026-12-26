@@ -15,7 +15,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import Cookies from "js-cookie";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 export function LoginForm({
   className,
@@ -23,70 +23,53 @@ export function LoginForm({
 }: React.ComponentProps<"form">) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
 
-  function resetForm() {
-    setFormData({
-      email: "",
-      password: "",
-    });
-  }
-
-  function handleInputChanges({
-    name,
-    value,
-  }: {
-    name: string;
-    value: string;
-  }) {
-    setFormData((prevData) => ({
-      ...prevData,
+  function handleInputChanges(name: "email" | "password", value: string) {
+    setFormError("");
+    setFormData((prev) => ({
+      ...prev,
       [name]: value,
     }));
   }
 
   async function handleSubmit() {
-    if (!formData.email || !formData.password) {
-      toast.error("Please Fill in All The Fields", {
-        position: "top-center",
-      });
+    if (!formData.email.trim() || !formData.password) {
+      setFormError("Enter both your email and password.");
       return;
     }
     setIsLoading(true);
+    setFormError("");
     try {
       const response = await fetch(`${API_URL}/api/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          email: formData.email.trim(),
+          password: formData.password,
+        }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        toast.error(data.message || "Login failed", {
-          position: "top-center",
-        });
+        setFormError(data.message || "Email or password is incorrect.");
         return;
       }
 
-      toast.success("Berhasil Login Akun!", {
-        position: "top-center",
-      });
-
-      resetForm();
-
+      toast.success("Signed in");
       Cookies.set("token", data.token, { expires: 1 });
       router.push("/dashboard");
     } catch {
-      toast.error("Failed to login, Please try again!", {
-        position: "top-center",
-      });
+      setFormError("Unable to reach the server. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -98,63 +81,97 @@ export function LoginForm({
         e.preventDefault();
         handleSubmit();
       }}
-      className={cn("flex flex-col gap-6", className)}
+      className={cn("flex flex-col gap-5", className)}
       {...props}
     >
-      <FieldGroup>
-        <div className="flex flex-col items-center gap-1 text-center">
-          <h1 className="text-2xl font-bold text-white tracking-tight">Welcome back</h1>
+      <FieldGroup className="gap-4">
+        <div className="flex flex-col gap-1.5 text-left">
+          <h1 className="text-2xl font-semibold text-white tracking-tight">
+            Sign in
+          </h1>
           <p className="text-sm text-zinc-400">
-            Enter your email below to login to your account
+            Enter your account credentials to open your workspace.
           </p>
         </div>
+
         <Field>
-          <FieldLabel htmlFor="email" className="text-zinc-300">
+          <FieldLabel htmlFor="email" className="text-zinc-200">
             Email
           </FieldLabel>
           <Input
             id="email"
             type="email"
             name="email"
-            placeholder="m@example.com"
+            autoComplete="email"
+            placeholder="you@example.com"
             required
-            className="bg-[#0b0c0e] border-zinc-800 text-zinc-200 placeholder:text-zinc-500 focus-visible:ring-indigo-500"
-            onChange={(e) => handleInputChanges(e.target)}
+            className="h-11 bg-[#0b0c0e]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30"
+            onChange={(e) => handleInputChanges("email", e.target.value)}
             value={formData.email}
           />
         </Field>
+
         <Field>
-          <FieldLabel htmlFor="password" className="text-zinc-300">
+          <FieldLabel htmlFor="password" className="text-zinc-200">
             Password
           </FieldLabel>
-          <Input
-            id="password"
-            type="password"
-            name="password"
-            required
-            className="bg-[#0b0c0e] border-zinc-800 text-zinc-200 placeholder:text-zinc-500 focus-visible:ring-indigo-500"
-            onChange={(e) => handleInputChanges(e.target)}
-            value={formData.password}
-          />
+          <div className="relative">
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              name="password"
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              required
+              className="h-11 pr-11 bg-[#0b0c0e]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30"
+              onChange={(e) => handleInputChanges("password", e.target.value)}
+              value={formData.password}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex size-9 items-center justify-center rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+            >
+              {showPassword ? (
+                <EyeOff className="size-4" aria-hidden="true" />
+              ) : (
+                <Eye className="size-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </Field>
-        <Field>
+
+        {formError && (
+          <p
+            role="alert"
+            className="text-sm text-red-300 bg-red-500/10 border border-red-500/25 rounded-lg px-3 py-2"
+          >
+            {formError}
+          </p>
+        )}
+
+        <Field className="pt-1">
           <Button
             type="submit"
             disabled={isLoading}
-            className="bg-[#6366f1] hover:bg-[#4f46e5] text-white w-full py-2.5 font-medium shadow-lg shadow-indigo-500/10 cursor-pointer"
+            className="h-11 bg-[#4f46e5] hover:bg-[#4338ca] text-white w-full font-medium gap-2"
           >
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            Login
+            {isLoading && (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            )}
+            Sign in
           </Button>
         </Field>
+
         <Field>
           <FieldDescription className="text-center text-zinc-400 text-sm">
             Don&apos;t have an account?{" "}
             <Link
               href="/signup"
-              className="text-indigo-400 hover:text-indigo-300 underline underline-offset-4"
+              className="text-indigo-300 hover:text-indigo-200 underline underline-offset-4"
             >
-              Sign up
+              Create account
             </Link>
           </FieldDescription>
         </Field>

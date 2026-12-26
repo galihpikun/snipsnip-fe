@@ -1,44 +1,76 @@
 "use client";
 
 import { SignupForm } from "@/components/signup-form";
-import { Code2 } from "lucide-react";
+import { Code2, FileCode } from "lucide-react";
 import Link from "next/link";
 
 export default function SignupPage() {
   return (
     <div className="grid min-h-svh lg:grid-cols-2 bg-[#0b0c0e] text-zinc-100">
-      <div className="flex flex-col gap-4 p-6 md:p-10">
-        <div className="flex justify-center gap-2 md:justify-start">
-          <Link href="/" className="flex items-center gap-3 font-medium">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-400">
-              <Code2 className="size-5" />
+      {/* Left column: frosted form card */}
+      <div className="relative ambient-indigo-subtle flex flex-col gap-4 p-6 md:p-10">
+        <header className="flex justify-center md:justify-start">
+          <Link href="/" className="flex items-center gap-2.5 min-h-[44px]">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-indigo-500/15 border border-indigo-500/25 text-indigo-400">
+              <Code2 className="size-4" aria-hidden="true" />
             </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-base text-white tracking-wide">SnipSnip</span>
-              <span className="text-[9px] text-[#818cf8] tracking-wider font-bold -mt-0.5">DEVELOPER WORKSPACE</span>
+            <div className="flex flex-col leading-tight">
+              <span className="font-semibold text-[15px] text-white tracking-tight">
+                SnipSnip
+              </span>
+              <span className="text-[11px] text-indigo-300 font-medium">
+                Developer workspace
+              </span>
             </div>
           </Link>
-        </div>
-        <div className="flex flex-1 items-center justify-center">
-          <div className="w-full max-w-sm p-6 sm:p-8 bg-[#121316] border border-zinc-800 rounded-2xl shadow-xl shadow-black/40">
+        </header>
+
+        <main className="flex flex-1 items-center justify-center py-8">
+          <div className="surface-glass w-full max-w-sm p-6 sm:p-8 rounded-2xl">
             <SignupForm />
           </div>
-        </div>
+        </main>
       </div>
-      <div className="relative hidden bg-[#121316] border-l border-zinc-900 lg:flex flex-col items-center justify-center p-12 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-tr from-indigo-950/20 via-transparent to-transparent pointer-events-none" />
-        <div className="max-w-md text-center space-y-4 relative z-10">
-          <div className="inline-flex p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl mb-2">
-            <Code2 className="h-10 w-10 text-indigo-400" />
+
+      {/* Right column: grounded matte workspace context */}
+      <aside className="hidden lg:flex flex-col items-center justify-center p-12 bg-[#101114] border-l border-white/[0.07]">
+        <div className="w-full max-w-md space-y-6">
+          <div className="space-y-2.5">
+            <h2 className="text-2xl font-semibold text-white tracking-tight">
+              One place for the code you reuse most
+            </h2>
+            <p className="text-sm text-zinc-400 leading-relaxed">
+              Create your account to save multi-file snippets, keep syntax
+              highlighting sharp with Monaco, and organize by stack.
+            </p>
           </div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">
-            Start organizing your code
-          </h2>
-          <p className="text-sm text-zinc-400 leading-relaxed">
-            Create an account to store and manage code snippets with built-in Monaco editor support across multiple files.
-          </p>
+
+          <div className="surface-panel rounded-xl overflow-hidden text-xs font-mono">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.07] bg-white/[0.02]">
+              <span className="text-zinc-100 font-sans font-medium text-sm">
+                Custom Fetch Hook
+              </span>
+              <span className="font-sans px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-400/20">
+                Next.js
+              </span>
+            </div>
+            <div className="divide-y divide-white/[0.06]">
+              <div className="flex items-center gap-2.5 px-4 py-2.5 text-white bg-[#1a1b24]/60">
+                <FileCode className="size-3.5 text-indigo-400" aria-hidden="true" />
+                <span>useSnippets.ts</span>
+              </div>
+              <div className="flex items-center gap-2.5 px-4 py-2.5 text-zinc-300">
+                <FileCode className="size-3.5 text-zinc-400" aria-hidden="true" />
+                <span>fetcher.ts</span>
+              </div>
+              <div className="flex items-center gap-2.5 px-4 py-2.5 text-zinc-300">
+                <FileCode className="size-3.5 text-zinc-400" aria-hidden="true" />
+                <span>README.md</span>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }

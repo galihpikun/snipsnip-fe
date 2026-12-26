@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Empty,
   EmptyContent,
@@ -10,14 +11,26 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import {
-  Code2,
-  Plus,
-  Folder,
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertCircle,
   Clock,
-  Loader2,
+  Code2,
+  Folder,
+  Plus,
+  RefreshCw,
+  Search,
+  X,
 } from "lucide-react";
 import Cookies from "js-cookie";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { API_URL } from "@/lib/api";
 import Link from "next/link";
 import { DeleteAlertDialog } from "../modal/alertDeleteSnippet";
@@ -27,7 +40,7 @@ import useSWR from "swr";
 interface SnippetItem {
   id: string;
   created_at: string;
-  updated_at: string;
+  updated_at: string | null;
   owner: number;
   title: string;
   description: string;
@@ -38,160 +51,428 @@ interface SnippetItem {
   };
 }
 
-// Fungsi pembantu sederhana untuk format waktu relatif (wajar & simpel)
-function formatRelativeTime(dateString: string) {
-  const diff = Date.now() - new Date(dateString).getTime();
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  if (days === 0) return "Today";
-  if (days === 1) return "Yesterday";
-  return `${days}d ago`;
+class FetchError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
 }
 
-const fetcher = async ([url, framework, language]: [string, string, string]) => {
-  const query = new URLSearchParams();
-  if (framework) query.append("framework", framework);
-  if (language) query.append("language", language);
+function formatRelativeTime(dateString: string | null) {
+  if (!dateString) return "Recently";
+  const diff = Date.now() - new Date(dateString).getTime();
+  const minutes = Math.floor(diff / (1000 * 60));
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Yesterday";
+  if (days < 30) return `${days}d ago`;
+  return new Date(dateString).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
 
-  const response = await fetch(`${url}?${query.toString()}`, {
+const fetcher = async (url: string) => {
+  const response = await fetch(url, {
     headers: {
       Authorization: `Bearer ${Cookies.get("token")}`,
     },
   });
-  const result = await response.json();
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new FetchError(
+      result.message || "Failed to load snippets.",
+      response.status,
+    );
+  }
   return result.data;
 };
 
+type SortOption = "updated" | "newest" | "title" | "files";
+
 export function SnippetGrid() {
-  const [framework, setFramework] = useState<string>("");
-  const [language, setLanguage] = useState<string>("");
+  const searchParams = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [framework, setFramework] = useState<string>(
+    searchParams.get("framework") || "all",
+  );
+  const [language, setLanguage] = useState<string>(
+    searchParams.get("language") || "all",
+  );
+  const [sortBy, setSortBy] = useState<SortOption>("updated");
 
+  const {
+    data: snippets,
+    error,
+    isLoading,
+    mutate,
+  } = useSWR<SnippetItem[]>(`${API_URL}/api/snippets`, fetcher);
 
-  // URL ini berperan sebagai "KEY" unik untuk cache SWR
-  const { data: snippets, isLoading } = useSWR<SnippetItem[]>(
-  [`${API_URL}/api/snippets`, framework, language], // <--- Ini Array Key-nya!
-  fetcher
-);
+  const availableFrameworks = useMemo(() => {
+    if (!snippets) return [];
+    return Array.from(new Set(snippets.map((s) => s.framework))).sort();
+  }, [snippets]);
 
-  // Jika sedang loading atau data belum siap
-  if (isLoading || !snippets) {
-    return (
-      <div className="p-5 flex items-center gap-2 text-white">
-        <Loader2 className="animate-spin" />
-        Loading Snippets...
-      </div>
-    );
+  const availableLanguages = useMemo(() => {
+    if (!snippets) return [];
+    return Array.from(new Set(snippets.map((s) => s.language))).sort();
+  }, [snippets]);
+
+  const filteredSnippets = useMemo(() => {
+    if (!snippets) return [];
+    const q = searchQuery.trim().toLowerCase();
+
+    return snippets
+      .filter((item) => {
+        if (framework !== "all" && item.framework !== framework) return false;
+        if (language !== "all" && item.language !== language) return false;
+        if (!q) return true;
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.framework.toLowerCase().includes(q) ||
+          item.language.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        if (sortBy === "title") {
+          return a.title.localeCompare(b.title);
+        }
+        if (sortBy === "files") {
+          return b._count.snippets_files - a._count.snippets_files;
+        }
+        if (sortBy === "newest") {
+          return (
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+          );
+        }
+        const aTime = new Date(a.updated_at || a.created_at).getTime();
+        const bTime = new Date(b.updated_at || b.created_at).getTime();
+        return bTime - aTime;
+      });
+  }, [snippets, searchQuery, framework, language, sortBy]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" || framework !== "all" || language !== "all";
+
+  function clearFilters() {
+    setSearchQuery("");
+    setFramework("all");
+    setLanguage("all");
   }
 
   return (
-    <div className="space-y-6 w-full text-zinc-200">
-      {/* --- SECTION HEAD & FILTERS --- */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-4">
-        {/* Bar Filter Sederhana */}
-        <div className="flex items-center gap-3">
-          <select
-            value={framework}
-            onChange={(e) => setFramework(e.target.value)}
-            className="bg-[#121316] text-sm text-zinc-300 border border-zinc-800 rounded-lg px-3 py-2 outline-none focus:border-indigo-500">
-            <option value="">All Frameworks</option>
-            {/* Sesuaikan value dengan teks database asli */}
-            <option value="React Native">React Native</option>
-            <option value="Express.js">Express.js</option>
-          </select>
+    <div className="flex-1 flex flex-col min-w-0">
+      {/* Sticky frosted header */}
+      <header className="surface-glass-bar sticky top-16 md:top-0 z-30">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
+              My Snippets
+            </h1>
+            <p className="text-sm text-zinc-400 mt-0.5">
+              {snippets
+                ? hasActiveFilters
+                  ? `Showing ${filteredSnippets.length} of ${snippets.length} snippets`
+                  : `${snippets.length} ${snippets.length === 1 ? "snippet" : "snippets"} in your library`
+                : "Search, filter, and manage your saved code blocks."}
+            </p>
+          </div>
 
-          {/* 2. Ikat select Language ke state */}
-          <select
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-            className="bg-[#121316] text-sm text-zinc-300 border border-zinc-800 rounded-lg px-3 py-2 outline-none focus:border-indigo-500">
-            <option value="">All Languages</option>
-            {/* Sesuaikan value dengan teks database asli */}
-            <option value="Typescript">Typescript</option>
-            <option value="Javascript">Javascript</option>
-          </select>
-        </div>
-      </div>
-
-      {/* --- KONDISI KOSONG (EMPTY STATE) --- */}
-      {snippets.length === 0 ? (
-        <div className="flex items-center justify-center min-h-[350px] border border-dashed border-zinc-800 rounded-xl bg-[#0b0c0e]">
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Code2 className="h-10 w-10 text-zinc-500" />
-              </EmptyMedia>
-              <EmptyTitle className="text-white mt-4">
-                No snippets available
-              </EmptyTitle>
-              <EmptyDescription className="text-zinc-400">
-                You haven&apos;t created any snippets yet. Get started by
-                writing one.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent className="mt-6">
-              <DialogAddSnippet>
-                <Button className="bg-[#6366f1] hover:bg-[#4f46e5] text-white gap-2 cursor-pointer">
-                  <Plus className="h-4 w-4" /> Add your first snippet
-                </Button>
-              </DialogAddSnippet>
-            </EmptyContent>
-          </Empty>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {snippets.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-col justify-between p-5 bg-[#121316] border border-zinc-800 rounded-xl hover:border-zinc-700 transition-all duration-200 group relative">
-              {/* Bagian Atas Card */}
-              <div>
-                <div className="flex items-start justify-between gap-4 mb-3">
-                  <Link href={`/snippets/${item.id}`} className="flex items-center gap-3 min-w-0">
-                    <div className="p-2 bg-zinc-900 rounded-lg text-indigo-400">
-                      <Code2 className="h-5 w-5" />
-                    </div>
-                    <h3 className="font-bold text-white group-hover:text-indigo-400 transition-colors line-clamp-1">
-                      {item.title}
-                    </h3>
-                  </Link>
-                  <DeleteAlertDialog snipId={item.id}></DeleteAlertDialog>
-                </div>
-
-                <Link href={`/snippets/${item.id}`}>
-                  <p className="text-sm text-zinc-400 line-clamp-2 min-h-[40px] mb-5">
-                    {item.description}
-                  </p>
-                </Link>
-              </div>
-
-              {/* Bagian Tengah & Bawah Card */}
-              <Link href={`/snippets/${item.id}`} className="space-y-4">
-                {/* Badges/Tags */}
-                <div className="flex flex-wrap gap-2">
-                  <span className="text-[11px] font-bold tracking-wide uppercase px-2.5 py-1 bg-indigo-500/10 text-indigo-400 rounded-md">
-                    {item.framework}
-                  </span>
-                  <span className="text-[11px] font-bold tracking-wide uppercase px-2.5 py-1 bg-zinc-800 text-zinc-400 rounded-md">
-                    {item.language}
-                  </span>
-                </div>
-
-                {/* Metadata Footer Card */}
-                <div className="flex items-center justify-between text-xs text-zinc-500 border-t border-zinc-900/60 pt-3">
-                  <span className="flex items-center gap-1.5">
-                    <Folder className="h-3.5 w-3.5" />
-                    {item._count.snippets_files}{" "}
-                    {item._count.snippets_files === 1 ? "file" : "files"}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5" />
-                    Updated {formatRelativeTime(item.updated_at)}
-                  </span>
-                </div>
-              </Link>
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-64">
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400 pointer-events-none"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search snippets..."
+                aria-label="Search snippets"
+                className="h-10 pl-9 pr-9 bg-[#121316]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30 w-full"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-7 items-center justify-center rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.08]"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
             </div>
-          ))}
+            <DialogAddSnippet />
+          </div>
         </div>
-      )}
+      </header>
+
+      <main className="flex-1 mx-auto w-full max-w-6xl px-5 sm:px-8 py-7 sm:py-8 space-y-6">
+        {/* Filter and sort toolbar */}
+        {!isLoading && !error && snippets && snippets.length > 0 && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Select value={framework} onValueChange={setFramework}>
+                <SelectTrigger
+                  aria-label="Filter by framework"
+                  className="h-10 min-w-[155px] bg-[#121316] border-white/[0.09] text-zinc-200"
+                >
+                  <SelectValue placeholder="All frameworks" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="all">All frameworks</SelectItem>
+                    {availableFrameworks.map((fw) => (
+                      <SelectItem key={fw} value={fw}>
+                        {fw}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+
+              <Select value={language} onValueChange={setLanguage}>
+                <SelectTrigger
+                  aria-label="Filter by language"
+                  className="h-10 min-w-[150px] bg-[#121316] border-white/[0.09] text-zinc-200"
+                >
+                  <SelectValue placeholder="All languages" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="all">All languages</SelectItem>
+                    {availableLanguages.map((lang) => (
+                      <SelectItem key={lang} value={lang}>
+                        {lang}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearFilters}
+                  className="h-10 px-3 text-zinc-300 hover:text-white hover:bg-white/[0.06] gap-1.5"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                  Reset filters
+                </Button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-zinc-400 shrink-0">Sort by</span>
+              <Select
+                value={sortBy}
+                onValueChange={(value) => setSortBy(value as SortOption)}
+              >
+                <SelectTrigger
+                  aria-label="Sort snippets"
+                  className="h-10 min-w-[155px] bg-[#121316] border-white/[0.09] text-zinc-200"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="updated">Recently updated</SelectItem>
+                    <SelectItem value="newest">Newest created</SelectItem>
+                    <SelectItem value="title">Title (A-Z)</SelectItem>
+                    <SelectItem value="files">Most files</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        )}
+
+        {/* Loading state */}
+        {isLoading ? (
+          <div
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+            role="status"
+            aria-live="polite"
+          >
+            <span className="sr-only">Loading snippets</span>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div
+                key={i}
+                className="surface-panel rounded-xl h-48 animate-pulse"
+              />
+            ))}
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="surface-panel rounded-2xl p-8 text-center space-y-4 max-w-lg mx-auto"
+          >
+            <div className="inline-flex p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300">
+              <AlertCircle className="size-6" aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="text-lg font-semibold text-white">
+                Could not load snippets
+              </h2>
+              <p className="text-sm text-zinc-400">
+                {error instanceof FetchError && error.status === 401
+                  ? "Your session expired. Sign in again to view your library."
+                  : error.message || "Check that the backend API is running and try again."}
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-3 pt-1">
+              {error instanceof FetchError && error.status === 401 ? (
+                <Button
+                  asChild
+                  className="h-10 bg-[#4f46e5] hover:bg-[#4338ca] text-white"
+                >
+                  <Link href="/login">Sign in</Link>
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  onClick={() => mutate()}
+                  className="h-10 bg-[#4f46e5] hover:bg-[#4338ca] text-white gap-2"
+                >
+                  <RefreshCw className="size-4" aria-hidden="true" />
+                  Try again
+                </Button>
+              )}
+            </div>
+          </div>
+        ) : !snippets || snippets.length === 0 ? (
+          <div className="surface-panel rounded-2xl border-dashed border-white/[0.12] min-h-[360px] flex items-center justify-center">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia
+                  variant="icon"
+                  className="size-12 rounded-xl bg-indigo-500/15 border border-indigo-400/25 text-indigo-400"
+                >
+                  <Code2 className="size-6" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle className="text-white mt-3 text-xl font-semibold">
+                  No snippets yet
+                </EmptyTitle>
+                <EmptyDescription className="text-zinc-400">
+                  Create your first snippet to start building your personal code
+                  library.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent className="mt-4">
+                <DialogAddSnippet>
+                  <Button
+                    type="button"
+                    className="h-11 px-5 bg-[#4f46e5] hover:bg-[#4338ca] text-white gap-2"
+                  >
+                    <Plus className="size-4" aria-hidden="true" />
+                    Add your first snippet
+                  </Button>
+                </DialogAddSnippet>
+              </EmptyContent>
+            </Empty>
+          </div>
+        ) : filteredSnippets.length === 0 ? (
+          <div className="surface-panel rounded-2xl border-dashed border-white/[0.12] min-h-[300px] flex items-center justify-center">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia
+                  variant="icon"
+                  className="size-11 rounded-xl bg-white/[0.05] border border-white/[0.08] text-zinc-300"
+                >
+                  <Search className="size-5" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle className="text-white mt-3 text-lg font-semibold">
+                  No matching snippets
+                </EmptyTitle>
+                <EmptyDescription className="text-zinc-400">
+                  Nothing matched your current search or filters. Clear them to
+                  see all {snippets.length} snippets.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent className="mt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={clearFilters}
+                  className="h-10 border-white/[0.12] bg-white/[0.03] text-zinc-100 hover:bg-white/[0.08]"
+                >
+                  Reset filters
+                </Button>
+              </EmptyContent>
+            </Empty>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredSnippets.map((item) => (
+              <article
+                key={item.id}
+                className="surface-panel-interactive rounded-xl p-5 flex flex-col justify-between gap-4 group"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <Link
+                      href={`/snippets/${item.id}`}
+                      className="flex items-center gap-2.5 min-w-0 flex-1"
+                    >
+                      <div className="p-2 rounded-lg bg-indigo-500/12 border border-indigo-400/20 text-indigo-400 shrink-0">
+                        <Code2 className="size-4" aria-hidden="true" />
+                      </div>
+                      <h2 className="font-semibold text-[15px] text-white group-hover:text-indigo-300 transition-colors truncate">
+                        {item.title}
+                      </h2>
+                    </Link>
+                    <DeleteAlertDialog
+                      snipId={item.id}
+                      snipTitle={item.title}
+                    />
+                  </div>
+
+                  <Link href={`/snippets/${item.id}`} className="block">
+                    <p className="text-sm text-zinc-400 line-clamp-2 min-h-[40px] leading-relaxed">
+                      {item.description}
+                    </p>
+                  </Link>
+                </div>
+
+                <Link
+                  href={`/snippets/${item.id}`}
+                  className="space-y-3.5 block"
+                >
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="text-xs font-medium px-2 py-0.5 bg-indigo-500/15 text-indigo-300 border border-indigo-400/20 rounded-md">
+                      {item.framework}
+                    </span>
+                    <span className="text-xs font-medium px-2 py-0.5 bg-white/[0.05] text-zinc-300 border border-white/[0.08] rounded-md">
+                      {item.language}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-zinc-400 border-t border-white/[0.06] pt-3">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Folder className="size-3.5" aria-hidden="true" />
+                      {item._count.snippets_files}{" "}
+                      {item._count.snippets_files === 1 ? "file" : "files"}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="size-3.5" aria-hidden="true" />
+                      Updated{" "}
+                      {formatRelativeTime(item.updated_at || item.created_at)}
+                    </span>
+                  </div>
+                </Link>
+              </article>
+            ))}
+          </div>
+        )}
+      </main>
     </div>
   );
 }
