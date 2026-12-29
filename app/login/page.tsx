@@ -7,7 +7,6 @@ import Link from "next/link";
 export default function LoginPage() {
   return (
     <div className="grid min-h-svh lg:grid-cols-2 bg-[#0b0c0e] text-zinc-100">
-      {/* Left column: frosted form card */}
       <div className="relative ambient-indigo-subtle flex flex-col gap-4 p-6 md:p-10">
         <header className="flex justify-center md:justify-start">
           <Link href="/" className="flex items-center gap-2.5 min-h-[44px]">
@@ -32,7 +31,6 @@ export default function LoginPage() {
         </main>
       </div>
 
-      {/* Right column: grounded matte workspace context */}
       <aside className="hidden lg:flex flex-col items-center justify-center p-12 bg-[#101114] border-l border-white/[0.07]">
         <div className="w-full max-w-md space-y-6">
           <div className="space-y-2.5">

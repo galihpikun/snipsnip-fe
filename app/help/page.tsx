@@ -28,7 +28,6 @@ export default function HelpPage() {
         </header>
 
         <main className="flex-1 mx-auto w-full max-w-4xl px-5 sm:px-8 py-7 sm:py-9 space-y-6">
-          {/* Keyboard Shortcuts */}
           <section className="surface-panel rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2.5">
               <div className="p-2 rounded-lg bg-indigo-500/12 border border-indigo-400/20 text-indigo-400">
@@ -54,7 +53,6 @@ export default function HelpPage() {
             </div>
           </section>
 
-          {/* How SnipSnip works */}
           <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="surface-panel rounded-2xl p-6 space-y-2.5">
               <div className="inline-flex p-2 rounded-lg bg-indigo-500/12 border border-indigo-400/20 text-indigo-400">
@@ -94,7 +92,6 @@ export default function HelpPage() {
             </div>
           </section>
 
-          {/* Source repository */}
           <section className="surface-panel rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-indigo-500/12 border border-indigo-400/20 text-indigo-400 shrink-0">

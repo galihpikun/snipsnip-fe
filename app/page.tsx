@@ -8,7 +8,6 @@ const GITHUB_URL = "https://github.com/galihpikun/snipsnip-fe";
 export default function LandingPage() {
   return (
     <div className="flex flex-col min-h-screen bg-[#0b0c0e] text-zinc-100 overflow-x-clip">
-      {/* Frosted Sticky Navbar */}
       <header className="surface-glass-bar sticky top-0 z-50">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5 sm:px-6 gap-4">
           <Link href="/" className="flex items-center gap-2.5 min-h-[44px]">
@@ -58,7 +57,6 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Hero Section */}
         <section className="relative ambient-indigo px-5 sm:px-6 pt-16 pb-20 md:pt-24 md:pb-28">
           <div className="mx-auto max-w-2xl text-center space-y-5">
             <h1 className="text-[clamp(2rem,4.5vw,3.25rem)] font-bold tracking-tight text-white leading-[1.12]">
@@ -87,13 +85,11 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Focal Glass Code Preview */}
           <div className="mx-auto mt-12 md:mt-16 w-full max-w-2xl">
             <HeroPreview />
           </div>
         </section>
 
-        {/* Features Section - asymmetric matte layout */}
         <section className="border-t border-white/[0.07] px-5 sm:px-6 py-16 md:py-24">
           <div className="mx-auto max-w-5xl space-y-10">
             <div className="max-w-xl space-y-2">
@@ -107,7 +103,6 @@ export default function LandingPage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              {/* Primary wide card */}
               <div className="surface-panel rounded-2xl p-6 sm:p-7 lg:col-span-7 flex flex-col justify-between gap-6">
                 <div className="space-y-3">
                   <div className="inline-flex p-2.5 rounded-lg bg-indigo-500/12 border border-indigo-400/20 text-indigo-400">
@@ -123,7 +118,6 @@ export default function LandingPage() {
                   </p>
                 </div>
 
-                {/* Real structural workspace mini-list */}
                 <div className="rounded-xl border border-white/[0.07] bg-[#0b0c0e] divide-y divide-white/[0.06] text-xs font-mono">
                   <div className="flex items-center justify-between px-4 py-2.5 text-zinc-100 bg-[#1a1b24]/60">
                     <span className="flex items-center gap-2">
@@ -149,7 +143,6 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* Right stacked supporting cards */}
               <div className="lg:col-span-5 flex flex-col gap-5">
                 <div className="surface-panel rounded-2xl p-6 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-2.5">
@@ -199,7 +192,6 @@ export default function LandingPage() {
         </section>
       </main>
 
-      {/* Footer */}
       <footer className="border-t border-white/[0.07] px-5 sm:px-6 py-8">
         <div className="mx-auto max-w-5xl flex flex-col sm:flex-row items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2 min-h-[40px]">

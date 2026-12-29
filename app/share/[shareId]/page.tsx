@@ -248,7 +248,6 @@ export default function SharedSnippetPage({
 
   return (
     <div className="bg-[#0b0c0e] min-h-dvh md:h-dvh flex flex-col w-full text-zinc-100 md:overflow-hidden">
-      {/* Compact Read-Only Header */}
       <header className="surface-glass-bar shrink-0 px-5 sm:px-7 py-4">
         <div className="mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2 min-w-0">
@@ -300,9 +299,7 @@ export default function SharedSnippetPage({
         </div>
       </header>
 
-      {/* Read-Only Split Viewer */}
       <main className="flex-1 flex flex-col md:flex-row min-h-0 md:overflow-hidden">
-        {/* File List */}
         <aside
           aria-label="Snippet files"
           className="w-full md:w-64 bg-[#101114] border-b md:border-b-0 md:border-r border-white/[0.07] flex flex-col shrink-0"
@@ -365,7 +362,6 @@ export default function SharedSnippetPage({
           </div>
         </aside>
 
-        {/* Code Viewer Panel */}
         <section className="flex-1 flex flex-col min-w-0 min-h-[420px] md:min-h-0 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:pb-0 bg-[#0d0e12]">
           {selectedFile ? (
             <>

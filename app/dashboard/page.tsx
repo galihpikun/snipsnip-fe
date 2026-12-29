@@ -12,9 +12,7 @@ import {
 } from "@/components/ui/empty";
 import { DialogAddSnippet } from "@/components/custom-components/modal/addSnippets";
 import { DeleteAlertDialog } from "@/components/custom-components/modal/alertDeleteSnippet";
-import { PinSnippetButton } from "@/components/custom-components/cards/pin-snippet-button";
 import { API_URL } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import Cookies from "js-cookie";
 import useSWR from "swr";
 import Link from "next/link";
@@ -23,7 +21,6 @@ import {
   Code2,
   Clock,
   Folder,
-  Pin,
   Plus,
   RefreshCw,
 } from "lucide-react";
@@ -148,17 +145,6 @@ export default function DashboardPage() {
     };
   }, [snippets]);
 
-  const pinnedSnippets = useMemo(() => {
-    if (!snippets) return [];
-    return snippets
-      .filter((s) => Boolean(s.is_pinned))
-      .sort((a, b) => {
-        const aTime = new Date(a.updated_at || a.created_at).getTime();
-        const bTime = new Date(b.updated_at || b.created_at).getTime();
-        return bTime - aTime;
-      });
-  }, [snippets]);
-
   const recentSnippets = useMemo(() => {
     if (!snippets) return [];
     return [...snippets]
@@ -170,81 +156,11 @@ export default function DashboardPage() {
       .slice(0, 4);
   }, [snippets]);
 
-  const renderSnippetCard = (item: SnippetItem) => (
-    <article
-      key={item.id}
-      className={cn(
-        "surface-panel-interactive rounded-xl p-5 flex flex-col justify-between gap-4 group",
-        item.is_pinned && "border-indigo-500/30 bg-[#14151c]",
-      )}
-    >
-      <div className="space-y-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <Link
-            href={`/snippets/${item.id}`}
-            className="flex items-center gap-2.5 min-w-0 flex-1"
-          >
-            <div className="p-2 rounded-lg bg-indigo-500/12 border border-indigo-400/20 text-indigo-400 shrink-0">
-              <Code2 className="size-4" aria-hidden="true" />
-            </div>
-            <h3 className="font-semibold text-[15px] text-white group-hover:text-indigo-300 transition-colors truncate">
-              {item.title}
-            </h3>
-          </Link>
-          <div className="flex items-center gap-0.5 shrink-0">
-            <PinSnippetButton
-              snipId={item.id}
-              snipTitle={item.title}
-              isPinned={Boolean(item.is_pinned)}
-            />
-            <DeleteAlertDialog
-              snipId={item.id}
-              snipTitle={item.title}
-            />
-          </div>
-        </div>
-
-        <Link href={`/snippets/${item.id}`} className="block">
-          <p className="text-sm text-zinc-400 line-clamp-2 min-h-[40px] leading-relaxed">
-            {item.description}
-          </p>
-        </Link>
-      </div>
-
-      <Link
-        href={`/snippets/${item.id}`}
-        className="space-y-3.5 block"
-      >
-        <div className="flex flex-wrap gap-1.5">
-          <span className="text-xs font-medium px-2 py-0.5 bg-indigo-500/15 text-indigo-300 border border-indigo-400/20 rounded-md">
-            {item.framework}
-          </span>
-          <span className="text-xs font-medium px-2 py-0.5 bg-white/[0.05] text-zinc-300 border border-white/[0.08] rounded-md">
-            {item.language}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between text-xs text-zinc-400 border-t border-white/[0.06] pt-3">
-          <span className="inline-flex items-center gap-1.5">
-            <Folder className="size-3.5" aria-hidden="true" />
-            {item._count.snippets_files}{" "}
-            {item._count.snippets_files === 1 ? "file" : "files"}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="size-3.5" aria-hidden="true" />
-            {formatRelativeTime(item.updated_at || item.created_at)}
-          </span>
-        </div>
-      </Link>
-    </article>
-  );
-
   return (
     <div className="bg-[#0b0c0e] min-h-screen flex flex-col md:flex-row w-full text-zinc-100 overflow-x-clip">
       <Sidebar />
 
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Sticky frosted top bar */}
         <header className="surface-glass-bar sticky top-16 md:top-0 z-30">
           <div className="mx-auto max-w-6xl px-5 sm:px-8 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="min-w-0">
@@ -357,7 +273,6 @@ export default function DashboardPage() {
             </div>
           ) : (
             <>
-              {/* Unified summary metrics strip */}
               <section
                 aria-label="Workspace summary"
                 className="surface-panel rounded-2xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.07]"
@@ -388,51 +303,82 @@ export default function DashboardPage() {
                 </div>
               </section>
 
-              {/* Main 2-column content */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-                {/* Pinned & Recent snippets */}
-                <div className="lg:col-span-8 space-y-7">
-                  {pinnedSnippets.length > 0 && (
-                    <section className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h2 className="text-base font-semibold text-white inline-flex items-center gap-2">
-                          <Pin
-                            className="size-4 text-indigo-400 fill-indigo-400"
-                            aria-hidden="true"
-                          />
-                          Pinned snippets
-                        </h2>
-                        <span className="text-xs text-zinc-400 tabular-nums">
-                          {pinnedSnippets.length} pinned
-                        </span>
-                      </div>
+                <section className="lg:col-span-8 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-semibold text-white">
+                      Recent snippets
+                    </h2>
+                    <Link
+                      href="/snippets"
+                      className="text-sm font-medium text-indigo-300 hover:text-indigo-200 transition-colors"
+                    >
+                      See all ({summary.totalSnippets})
+                    </Link>
+                  </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {pinnedSnippets.map(renderSnippetCard)}
-                      </div>
-                    </section>
-                  )}
-
-                  <section className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-base font-semibold text-white">
-                        Recent snippets
-                      </h2>
-                      <Link
-                        href="/snippets"
-                        className="text-sm font-medium text-indigo-300 hover:text-indigo-200 transition-colors"
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {recentSnippets.map((item) => (
+                      <article
+                        key={item.id}
+                        className="surface-panel-interactive rounded-xl p-5 flex flex-col justify-between gap-4 group"
                       >
-                        See all ({summary.totalSnippets})
-                      </Link>
-                    </div>
+                        <div className="space-y-2.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <Link
+                              href={`/snippets/${item.id}`}
+                              className="flex items-center gap-2.5 min-w-0 flex-1"
+                            >
+                              <div className="p-2 rounded-lg bg-indigo-500/12 border border-indigo-400/20 text-indigo-400 shrink-0">
+                                <Code2 className="size-4" aria-hidden="true" />
+                              </div>
+                              <h3 className="font-semibold text-[15px] text-white group-hover:text-indigo-300 transition-colors truncate">
+                                {item.title}
+                              </h3>
+                            </Link>
+                            <DeleteAlertDialog
+                              snipId={item.id}
+                              snipTitle={item.title}
+                            />
+                          </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {recentSnippets.map(renderSnippetCard)}
-                    </div>
-                  </section>
-                </div>
+                          <Link href={`/snippets/${item.id}`} className="block">
+                            <p className="text-sm text-zinc-400 line-clamp-2 min-h-[40px] leading-relaxed">
+                              {item.description}
+                            </p>
+                          </Link>
+                        </div>
 
-                {/* Real stack breakdown */}
+                        <Link
+                          href={`/snippets/${item.id}`}
+                          className="space-y-3.5 block"
+                        >
+                          <div className="flex flex-wrap gap-1.5">
+                            <span className="text-xs font-medium px-2 py-0.5 bg-indigo-500/15 text-indigo-300 border border-indigo-400/20 rounded-md">
+                              {item.framework}
+                            </span>
+                            <span className="text-xs font-medium px-2 py-0.5 bg-white/[0.05] text-zinc-300 border border-white/[0.08] rounded-md">
+                              {item.language}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between text-xs text-zinc-400 border-t border-white/[0.06] pt-3">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Folder className="size-3.5" aria-hidden="true" />
+                              {item._count.snippets_files}{" "}
+                              {item._count.snippets_files === 1 ? "file" : "files"}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <Clock className="size-3.5" aria-hidden="true" />
+                              {formatRelativeTime(item.updated_at || item.created_at)}
+                            </span>
+                          </div>
+                        </Link>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+
                 <aside className="lg:col-span-4 space-y-4">
                   <h2 className="text-base font-semibold text-white">
                     By framework & language

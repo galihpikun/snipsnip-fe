@@ -60,7 +60,6 @@ export function Sidebar() {
 
   return (
     <>
-      {/* Mobile Header */}
       <header className="surface-glass-bar flex items-center justify-between px-4 h-16 md:hidden sticky top-0 z-40 shrink-0">
         <Link href="/dashboard" className="flex items-center gap-2.5 min-h-[44px]">
           <div className="flex size-8 items-center justify-center rounded-lg bg-indigo-500/15 border border-indigo-500/25 text-indigo-400">
@@ -90,7 +89,6 @@ export function Sidebar() {
         </Button>
       </header>
 
-      {/* Mobile Backdrop */}
       {isOpen && (
         <div
           className="fixed inset-0 bg-black/65 backdrop-blur-xs z-40 md:hidden"
@@ -99,7 +97,6 @@ export function Sidebar() {
         />
       )}
 
-      {/* Sidebar */}
       <aside
         id="workspace-sidebar"
         aria-label="Workspace navigation"
@@ -108,7 +105,6 @@ export function Sidebar() {
           isOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        {/* Brand */}
         <div className="flex items-center justify-between px-5 h-16 border-b border-white/[0.07]">
           <Link
             href="/dashboard"
@@ -140,7 +136,6 @@ export function Sidebar() {
           </Button>
         </div>
 
-        {/* Primary Action */}
         <div className="px-4 pt-5 pb-2">
           <DialogAddSnippet>
             <Button
@@ -154,7 +149,6 @@ export function Sidebar() {
           </DialogAddSnippet>
         </div>
 
-        {/* Navigation Groups */}
         <nav className="flex-1 px-3 py-4 space-y-6 overflow-y-auto">
           <div className="space-y-1">
             <p className="px-3 pb-1 text-xs font-medium text-zinc-400">
@@ -237,7 +231,6 @@ export function Sidebar() {
           </div>
         </nav>
 
-        {/* Footer Actions */}
         <div className="p-3 border-t border-white/[0.07]">
           <button
             type="button"

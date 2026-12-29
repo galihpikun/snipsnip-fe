@@ -101,7 +101,6 @@ export function HeroPreview() {
 
   return (
     <div className="surface-glass rounded-2xl overflow-hidden text-left">
-      {/* File tab header */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 border-b border-white/[0.08] bg-white/[0.02]">
         <div
           className="flex items-center gap-1"
@@ -165,7 +164,6 @@ export function HeroPreview() {
         </div>
       </div>
 
-      {/* Code area */}
       <div className="overflow-x-auto px-4 py-5 font-mono text-[13px] leading-6 bg-[#0d0e12]/70">
         {activeFile.lines.map((tokens, lineIdx) => (
           <div key={lineIdx} className="flex">
@@ -188,7 +186,6 @@ export function HeroPreview() {
         ))}
       </div>
 
-      {/* Subtle footer metadata strip */}
       <div className="flex items-center justify-between px-4 py-2.5 border-t border-white/[0.07] bg-white/[0.015] text-xs text-zinc-400">
         <span className="font-mono">{activeFile.language}</span>
         <span>2 files in JWT Auth snippet</span>

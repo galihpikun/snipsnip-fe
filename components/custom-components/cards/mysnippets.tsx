@@ -312,7 +312,6 @@ export function SnippetGrid() {
 
   return (
     <div className="flex-1 flex flex-col min-w-0">
-      {/* Sticky frosted header */}
       <header className="surface-glass-bar sticky top-16 md:top-0 z-30">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0">
@@ -365,7 +364,6 @@ export function SnippetGrid() {
       </header>
 
       <main className="flex-1 mx-auto w-full max-w-6xl px-5 sm:px-8 py-7 sm:py-8 space-y-6">
-        {/* Filter and sort toolbar */}
         {!isLoading && !error && snippets && snippets.length > 0 && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -461,7 +459,6 @@ export function SnippetGrid() {
           </div>
         )}
 
-        {/* Loading state */}
         {isLoading ? (
           <div
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"

@@ -251,7 +251,6 @@ export default function SnippetDetailPage({
     setCopied(false);
   }, []);
 
-  // Warn before closing tab with unsaved changes
   useEffect(() => {
     if (!hasUnsavedChanges) return;
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -334,7 +333,6 @@ export default function SnippetDetailPage({
     mutate,
   ]);
 
-  // Ctrl+S / Cmd+S shortcut to save active file
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
@@ -447,7 +445,6 @@ export default function SnippetDetailPage({
       <Sidebar />
 
       <main className="flex-1 flex flex-col min-w-0 md:overflow-hidden">
-        {/* Top Frosted Workspace Header */}
         <header className="surface-glass-bar shrink-0 px-5 sm:px-7 py-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
@@ -509,9 +506,7 @@ export default function SnippetDetailPage({
           </div>
         </header>
 
-        {/* IDE Workspace Split */}
         <div className="flex-1 flex flex-col md:flex-row min-h-0 md:overflow-hidden">
-          {/* File Explorer Sidebar */}
           <aside
             aria-label="Snippet files"
             className="w-full md:w-64 bg-[#101114] border-b md:border-b-0 md:border-r border-white/[0.07] flex flex-col shrink-0"
@@ -593,11 +588,9 @@ export default function SnippetDetailPage({
             </div>
           </aside>
 
-          {/* Code Editor Panel */}
           <section className="flex-1 flex flex-col min-w-0 min-h-[420px] md:min-h-0 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:pb-0 bg-[#0d0e12]">
             {selectedFile ? (
               <>
-                {/* Editor Toolbar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 bg-[#121316] border-b border-white/[0.07] shrink-0">
                   <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
                     <Input
@@ -741,7 +734,6 @@ export default function SnippetDetailPage({
                   </div>
                 </div>
 
-                {/* Monaco Editor / Markdown Preview */}
                 <div
                   className={cn(
                     "min-w-0",
@@ -843,7 +835,6 @@ export default function SnippetDetailPage({
         </div>
       </main>
 
-      {/* Unsaved changes confirmation dialog */}
       <AlertDialog
         open={pendingFileSwitch !== null}
         onOpenChange={(open) => {
