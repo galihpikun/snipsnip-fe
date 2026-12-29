@@ -19,31 +19,34 @@ import { useSWRConfig } from "swr";
 import { useState } from "react";
 
 interface DeleteAlertDialogProps {
-  snipId: string;
-  snipTitle?: string;
+  snippetId: string;
+  snippetTitle?: string;
   onDeleted?: () => void;
 }
 
 export function DeleteAlertDialog({
-  snipId,
-  snipTitle,
+  snippetId,
+  snippetTitle,
   onDeleted,
 }: DeleteAlertDialogProps) {
   const { mutate } = useSWRConfig();
   const [isDeleting, setIsDeleting] = useState(false);
 
-  async function removePost(id: string) {
+  async function deleteSnippet(targetSnippetId: string) {
     setIsDeleting(true);
     try {
-      const res = await fetch(`${API_URL}/api/snippets/${id}`, {
-        method: "DELETE",
-        cache: "no-store",
-        headers: {
-          Authorization: `Bearer ${Cookies.get("token")}`,
+      const response = await fetch(
+        `${API_URL}/api/snippets/${targetSnippetId}`,
+        {
+          method: "DELETE",
+          cache: "no-store",
+          headers: {
+            Authorization: `Bearer ${Cookies.get("token")}`,
+          },
         },
-      });
+      );
 
-      if (res.ok) {
+      if (response.ok) {
         toast.success("Snippet deleted");
         mutate(
           (key) =>
@@ -55,7 +58,7 @@ export function DeleteAlertDialog({
         );
         onDeleted?.();
       } else {
-        const result = await res.json().catch(() => ({}));
+        const result = await response.json().catch(() => ({}));
         toast.error(result.message || "Could not delete snippet");
       }
     } catch {
@@ -70,7 +73,9 @@ export function DeleteAlertDialog({
       <AlertDialogTrigger asChild>
         <button
           type="button"
-          aria-label={snipTitle ? `Delete ${snipTitle}` : "Delete snippet"}
+          aria-label={
+            snippetTitle ? `Delete ${snippetTitle}` : "Delete snippet"
+          }
           className="inline-flex size-9 items-center justify-center rounded-lg text-zinc-400 hover:text-red-300 hover:bg-red-500/10 transition-colors shrink-0"
         >
           <Trash2 className="size-4" aria-hidden="true" />
@@ -83,8 +88,8 @@ export function DeleteAlertDialog({
           </AlertDialogTitle>
           <AlertDialogDescription className="text-zinc-400">
             This removes{" "}
-            {snipTitle ? (
-              <span className="text-zinc-100 font-medium">{snipTitle}</span>
+            {snippetTitle ? (
+              <span className="text-zinc-100 font-medium">{snippetTitle}</span>
             ) : (
               "this snippet"
             )}{" "}
@@ -99,7 +104,7 @@ export function DeleteAlertDialog({
             className="h-10 bg-red-600 text-white hover:bg-red-700 gap-2"
             variant="destructive"
             disabled={isDeleting}
-            onClick={() => removePost(snipId)}
+            onClick={() => deleteSnippet(snippetId)}
           >
             {isDeleting && (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />

@@ -97,9 +97,9 @@ function formatRelativeTime(dateString: string | null) {
   });
 }
 
-function getMonacoLanguage(lang: string | null): string {
-  if (!lang) return "plaintext";
-  const map: Record<string, string> = {
+function getMonacoLanguage(language: string | null): string {
+  if (!language) return "plaintext";
+  const languageMap: Record<string, string> = {
     typescript: "typescript",
     javascript: "javascript",
     html: "html",
@@ -115,7 +115,7 @@ function getMonacoLanguage(lang: string | null): string {
     yaml: "yaml",
     plaintext: "plaintext",
   };
-  return map[lang.toLowerCase()] || "plaintext";
+  return languageMap[language.toLowerCase()] || "plaintext";
 }
 
 function handleEditorBeforeMount(monaco: Monaco) {
@@ -168,7 +168,7 @@ export default function SharedSnippetPage({
 
   const selectedFile =
     (selectedFileId
-      ? snippet?.snippets_files.find((f) => f.id === selectedFileId)
+      ? snippet?.snippets_files.find((file) => file.id === selectedFileId)
       : undefined) ?? snippet?.snippets_files[0];
 
   const fileContent = selectedFile?.content ?? "";

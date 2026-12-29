@@ -31,14 +31,14 @@ export function SignupForm({
     password: "",
   });
 
-  function handleInputChanges(
-    name: "username" | "email" | "password",
+  function handleInputChange(
+    field: "username" | "email" | "password",
     value: string,
   ) {
     setFormError("");
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [field]: value,
     }));
   }
 
@@ -66,10 +66,10 @@ export function SignupForm({
         }),
       });
 
-      const data = await response.json().catch(() => ({}));
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        setFormError(data.message || "Registration failed.");
+        setFormError(result.message || "Registration failed.");
         return;
       }
 
@@ -84,8 +84,8 @@ export function SignupForm({
 
   return (
     <form
-      onSubmit={(e) => {
-        e.preventDefault();
+      onSubmit={(event) => {
+        event.preventDefault();
         handleSubmit();
       }}
       className={cn("flex flex-col gap-5", className)}
@@ -113,7 +113,7 @@ export function SignupForm({
             placeholder="Your username"
             required
             className="h-11 bg-[#0b0c0e]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30"
-            onChange={(e) => handleInputChanges("username", e.target.value)}
+            onChange={(event) => handleInputChange("username", event.target.value)}
             value={formData.username}
           />
         </Field>
@@ -130,7 +130,7 @@ export function SignupForm({
             placeholder="you@example.com"
             required
             className="h-11 bg-[#0b0c0e]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30"
-            onChange={(e) => handleInputChanges("email", e.target.value)}
+            onChange={(event) => handleInputChange("email", event.target.value)}
             value={formData.email}
           />
         </Field>
@@ -148,7 +148,7 @@ export function SignupForm({
               placeholder="At least 8 characters"
               required
               className="h-11 pr-11 bg-[#0b0c0e]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30"
-              onChange={(e) => handleInputChanges("password", e.target.value)}
+              onChange={(event) => handleInputChange("password", event.target.value)}
               value={formData.password}
             />
             <button

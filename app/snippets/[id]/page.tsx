@@ -139,9 +139,9 @@ function formatRelativeTime(dateString: string | null) {
   });
 }
 
-function getMonacoLanguage(lang: string | null): string {
-  if (!lang) return "plaintext";
-  const map: Record<string, string> = {
+function getMonacoLanguage(language: string | null): string {
+  if (!language) return "plaintext";
+  const languageMap: Record<string, string> = {
     typescript: "typescript",
     javascript: "javascript",
     html: "html",
@@ -157,7 +157,7 @@ function getMonacoLanguage(lang: string | null): string {
     yaml: "yaml",
     plaintext: "plaintext",
   };
-  return map[lang.toLowerCase()] || "plaintext";
+  return languageMap[language.toLowerCase()] || "plaintext";
 }
 
 function handleEditorBeforeMount(monaco: Monaco) {
@@ -491,15 +491,15 @@ export default function SnippetDetailPage({
               </span>
               <ShareSnippetDialog snippet={snippet} />
               <PinSnippetButton
-                snipId={snippet.id}
-                snipTitle={snippet.title}
+                snippetId={snippet.id}
+                snippetTitle={snippet.title}
                 isPinned={Boolean(snippet.is_pinned)}
                 variant="header"
               />
               <EditSnippetDialog snippet={snippet} />
               <DeleteAlertDialog
-                snipId={snippet.id}
-                snipTitle={snippet.title}
+                snippetId={snippet.id}
+                snippetTitle={snippet.title}
                 onDeleted={() => router.push("/snippets")}
               />
             </div>

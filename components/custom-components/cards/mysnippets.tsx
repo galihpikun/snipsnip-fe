@@ -155,47 +155,53 @@ export function SnippetGrid() {
 
   const availableFrameworks = useMemo(() => {
     if (!snippets) return [];
-    return Array.from(new Set(snippets.map((s) => s.framework))).sort();
+    return Array.from(new Set(snippets.map((snippet) => snippet.framework))).sort();
   }, [snippets]);
 
   const availableLanguages = useMemo(() => {
     if (!snippets) return [];
-    return Array.from(new Set(snippets.map((s) => s.language))).sort();
+    return Array.from(new Set(snippets.map((snippet) => snippet.language))).sort();
   }, [snippets]);
 
   const filteredSnippets = useMemo(() => {
     if (!snippets) return [];
-    const q = searchQuery.trim().toLowerCase();
+    const normalizedQuery = searchQuery.trim().toLowerCase();
 
     return snippets
-      .filter((item) => {
-        if (framework !== "all" && item.framework !== framework) return false;
-        if (language !== "all" && item.language !== language) return false;
-        if (!q) return true;
+      .filter((snippet) => {
+        if (framework !== "all" && snippet.framework !== framework) return false;
+        if (language !== "all" && snippet.language !== language) return false;
+        if (!normalizedQuery) return true;
         return (
-          item.title.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q) ||
-          item.framework.toLowerCase().includes(q) ||
-          item.language.toLowerCase().includes(q)
+          snippet.title.toLowerCase().includes(normalizedQuery) ||
+          snippet.description.toLowerCase().includes(normalizedQuery) ||
+          snippet.framework.toLowerCase().includes(normalizedQuery) ||
+          snippet.language.toLowerCase().includes(normalizedQuery)
         );
       })
-      .sort((a, b) => {
-        const pinDiff = Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned));
-        if (pinDiff !== 0) return pinDiff;
+      .sort((first, second) => {
+        const pinDifference =
+          Number(Boolean(second.is_pinned)) - Number(Boolean(first.is_pinned));
+        if (pinDifference !== 0) return pinDifference;
         if (sortBy === "title") {
-          return a.title.localeCompare(b.title);
+          return first.title.localeCompare(second.title);
         }
         if (sortBy === "files") {
-          return b._count.snippets_files - a._count.snippets_files;
+          return second._count.snippets_files - first._count.snippets_files;
         }
         if (sortBy === "newest") {
           return (
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+            new Date(second.created_at).getTime() -
+            new Date(first.created_at).getTime()
           );
         }
-        const aTime = new Date(a.updated_at || a.created_at).getTime();
-        const bTime = new Date(b.updated_at || b.created_at).getTime();
-        return bTime - aTime;
+        const firstTime = new Date(
+          first.updated_at || first.created_at,
+        ).getTime();
+        const secondTime = new Date(
+          second.updated_at || second.created_at,
+        ).getTime();
+        return secondTime - firstTime;
       });
   }, [snippets, searchQuery, framework, language, sortBy]);
 
@@ -253,13 +259,13 @@ export function SnippetGrid() {
           </Link>
           <div className="flex items-center gap-0.5 shrink-0">
             <PinSnippetButton
-              snipId={item.id}
-              snipTitle={item.title}
+              snippetId={item.id}
+              snippetTitle={item.title}
               isPinned={Boolean(item.is_pinned)}
             />
             <DeleteAlertDialog
-              snipId={item.id}
-              snipTitle={item.title}
+              snippetId={item.id}
+              snippetTitle={item.title}
             />
           </div>
         </div>
@@ -383,9 +389,9 @@ export function SnippetGrid() {
                 <SelectContent>
                   <SelectGroup>
                     <SelectItem value="all">All frameworks</SelectItem>
-                    {availableFrameworks.map((fw) => (
-                      <SelectItem key={fw} value={fw}>
-                        {fw}
+                    {availableFrameworks.map((frameworkOption) => (
+                      <SelectItem key={frameworkOption} value={frameworkOption}>
+                        {frameworkOption}
                       </SelectItem>
                     ))}
                   </SelectGroup>
@@ -408,9 +414,9 @@ export function SnippetGrid() {
                 <SelectContent>
                   <SelectGroup>
                     <SelectItem value="all">All languages</SelectItem>
-                    {availableLanguages.map((lang) => (
-                      <SelectItem key={lang} value={lang}>
-                        {lang}
+                    {availableLanguages.map((languageOption) => (
+                      <SelectItem key={languageOption} value={languageOption}>
+                        {languageOption}
                       </SelectItem>
                     ))}
                   </SelectGroup>

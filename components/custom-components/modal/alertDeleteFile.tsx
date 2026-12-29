@@ -35,7 +35,7 @@ export function DeleteFileAlertDialog({
   async function removeFile() {
     setIsDeleting(true);
     try {
-      const res = await fetch(`${API_URL}/api/snippet-files/${fileId}`, {
+      const response = await fetch(`${API_URL}/api/snippet-files/${fileId}`, {
         method: "DELETE",
         cache: "no-store",
         headers: {
@@ -43,8 +43,8 @@ export function DeleteFileAlertDialog({
         },
       });
 
-      if (!res.ok) {
-        const result = await res.json().catch(() => ({}));
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
         toast.error(result.message || "Could not delete file");
         return;
       }

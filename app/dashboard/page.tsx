@@ -116,30 +116,36 @@ export default function DashboardPage() {
     }
 
     const totalFiles = snippets.reduce(
-      (sum, s) => sum + s._count.snippets_files,
+      (sum, snippet) => sum + snippet._count.snippets_files,
       0,
     );
-    const fwMap = new Map<string, number>();
-    const langMap = new Map<string, number>();
+    const frameworkMap = new Map<string, number>();
+    const languageMap = new Map<string, number>();
 
-    for (const s of snippets) {
-      fwMap.set(s.framework, (fwMap.get(s.framework) || 0) + 1);
-      langMap.set(s.language, (langMap.get(s.language) || 0) + 1);
+    for (const snippet of snippets) {
+      frameworkMap.set(
+        snippet.framework,
+        (frameworkMap.get(snippet.framework) || 0) + 1,
+      );
+      languageMap.set(
+        snippet.language,
+        (languageMap.get(snippet.language) || 0) + 1,
+      );
     }
 
-    const frameworkCounts = Array.from(fwMap.entries())
+    const frameworkCounts = Array.from(frameworkMap.entries())
       .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
+      .sort((first, second) => second.count - first.count);
 
-    const languageCounts = Array.from(langMap.entries())
+    const languageCounts = Array.from(languageMap.entries())
       .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
+      .sort((first, second) => second.count - first.count);
 
     return {
       totalSnippets: snippets.length,
       totalFiles,
-      uniqueFrameworks: fwMap.size,
-      uniqueLanguages: langMap.size,
+      uniqueFrameworks: frameworkMap.size,
+      uniqueLanguages: languageMap.size,
       frameworkCounts,
       languageCounts,
     };
@@ -148,10 +154,14 @@ export default function DashboardPage() {
   const recentSnippets = useMemo(() => {
     if (!snippets) return [];
     return [...snippets]
-      .sort((a, b) => {
-        const aTime = new Date(a.updated_at || a.created_at).getTime();
-        const bTime = new Date(b.updated_at || b.created_at).getTime();
-        return bTime - aTime;
+      .sort((first, second) => {
+        const firstTime = new Date(
+          first.updated_at || first.created_at,
+        ).getTime();
+        const secondTime = new Date(
+          second.updated_at || second.created_at,
+        ).getTime();
+        return secondTime - firstTime;
       })
       .slice(0, 4);
   }, [snippets]);
@@ -337,8 +347,8 @@ export default function DashboardPage() {
                               </h3>
                             </Link>
                             <DeleteAlertDialog
-                              snipId={item.id}
-                              snipTitle={item.title}
+                              snippetId={item.id}
+                              snippetTitle={item.title}
                             />
                           </div>
 
@@ -390,28 +400,31 @@ export default function DashboardPage() {
                         Frameworks
                       </p>
                       <div className="space-y-2.5">
-                        {summary.frameworkCounts.map((fw) => {
-                          const pct = Math.round(
-                            (fw.count / summary.totalSnippets) * 100,
+                        {summary.frameworkCounts.map((frameworkEntry) => {
+                          const percentage = Math.round(
+                            (frameworkEntry.count / summary.totalSnippets) *
+                              100,
                           );
                           return (
                             <Link
-                              key={fw.name}
-                              href={`/snippets?framework=${encodeURIComponent(fw.name)}`}
+                              key={frameworkEntry.name}
+                              href={`/snippets?framework=${encodeURIComponent(frameworkEntry.name)}`}
                               className="block group space-y-1.5 rounded-lg p-1.5 -mx-1.5 hover:bg-white/[0.04] transition-colors"
                             >
                               <div className="flex items-center justify-between text-sm">
                                 <span className="text-zinc-200 group-hover:text-white font-medium truncate">
-                                  {fw.name}
+                                  {frameworkEntry.name}
                                 </span>
                                 <span className="text-xs text-zinc-400 tabular-nums shrink-0 ml-2">
-                                  {fw.count}
+                                  {frameworkEntry.count}
                                 </span>
                               </div>
                               <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
                                 <div
                                   className="h-full rounded-full bg-[#6366f1]"
-                                  style={{ width: `${Math.max(pct, 8)}%` }}
+                                  style={{
+                                    width: `${Math.max(percentage, 8)}%`,
+                                  }}
                                 />
                               </div>
                             </Link>
@@ -425,15 +438,15 @@ export default function DashboardPage() {
                         Languages
                       </p>
                       <div className="flex flex-wrap gap-2">
-                        {summary.languageCounts.map((lang) => (
+                        {summary.languageCounts.map((languageEntry) => (
                           <Link
-                            key={lang.name}
-                            href={`/snippets?language=${encodeURIComponent(lang.name)}`}
+                            key={languageEntry.name}
+                            href={`/snippets?language=${encodeURIComponent(languageEntry.name)}`}
                             className="inline-flex items-center gap-2 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-200 transition-colors"
                           >
-                            <span>{lang.name}</span>
+                            <span>{languageEntry.name}</span>
                             <span className="text-zinc-400 tabular-nums">
-                              {lang.count}
+                              {languageEntry.count}
                             </span>
                           </Link>
                         ))}

@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 interface PinSnippetButtonProps {
-  snipId: string;
-  snipTitle?: string;
+  snippetId: string;
+  snippetTitle?: string;
   isPinned: boolean;
   variant?: "card" | "header";
   className?: string;
@@ -19,8 +19,8 @@ interface PinSnippetButtonProps {
 }
 
 export function PinSnippetButton({
-  snipId,
-  snipTitle,
+  snippetId,
+  snippetTitle,
   isPinned,
   variant = "card",
   className,
@@ -37,7 +37,7 @@ export function PinSnippetButton({
     const nextPinned = !isPinned;
     setIsUpdating(true);
     try {
-      const response = await fetch(`${API_URL}/api/snippets/${snipId}/pin`, {
+      const response = await fetch(`${API_URL}/api/snippets/${snippetId}/pin`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -70,11 +70,11 @@ export function PinSnippetButton({
   }
 
   const label = isPinned
-    ? snipTitle
-      ? `Unpin ${snipTitle}`
+    ? snippetTitle
+      ? `Unpin ${snippetTitle}`
       : "Unpin snippet"
-    : snipTitle
-      ? `Pin ${snipTitle}`
+    : snippetTitle
+      ? `Pin ${snippetTitle}`
       : "Pin snippet";
 
   if (variant === "header") {

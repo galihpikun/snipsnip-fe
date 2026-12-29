@@ -31,11 +31,11 @@ export function LoginForm({
     password: "",
   });
 
-  function handleInputChanges(name: "email" | "password", value: string) {
+  function handleInputChange(field: "email" | "password", value: string) {
     setFormError("");
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [field]: value,
     }));
   }
 
@@ -58,15 +58,15 @@ export function LoginForm({
         }),
       });
 
-      const data = await response.json().catch(() => ({}));
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        setFormError(data.message || "Email or password is incorrect.");
+        setFormError(result.message || "Email or password is incorrect.");
         return;
       }
 
       toast.success("Signed in");
-      Cookies.set("token", data.token, { expires: 1 });
+      Cookies.set("token", result.token, { expires: 1 });
       router.push("/dashboard");
     } catch {
       setFormError("Unable to reach the server. Please try again.");
@@ -77,8 +77,8 @@ export function LoginForm({
 
   return (
     <form
-      onSubmit={(e) => {
-        e.preventDefault();
+      onSubmit={(event) => {
+        event.preventDefault();
         handleSubmit();
       }}
       className={cn("flex flex-col gap-5", className)}
@@ -106,7 +106,7 @@ export function LoginForm({
             placeholder="you@example.com"
             required
             className="h-11 bg-[#0b0c0e]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30"
-            onChange={(e) => handleInputChanges("email", e.target.value)}
+            onChange={(event) => handleInputChange("email", event.target.value)}
             value={formData.email}
           />
         </Field>
@@ -124,7 +124,7 @@ export function LoginForm({
               placeholder="Enter your password"
               required
               className="h-11 pr-11 bg-[#0b0c0e]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30"
-              onChange={(e) => handleInputChanges("password", e.target.value)}
+              onChange={(event) => handleInputChange("password", event.target.value)}
               value={formData.password}
             />
             <button
