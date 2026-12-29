@@ -32,10 +32,13 @@ import {
   Check,
   Clock,
   Code2,
+  Columns2,
   Copy,
+  Eye,
   FileCode,
   Folder,
   Loader2,
+  Pencil,
   Plus,
   RefreshCw,
   Save,
@@ -47,6 +50,8 @@ import { EditSnippetDialog } from "@/components/custom-components/modal/editSnip
 import { AddSnippetFileDialog } from "@/components/custom-components/modal/addSnippetFile";
 import { DeleteFileAlertDialog } from "@/components/custom-components/modal/alertDeleteFile";
 import { DeleteAlertDialog } from "@/components/custom-components/modal/alertDeleteSnippet";
+import { PinSnippetButton } from "@/components/custom-components/cards/pin-snippet-button";
+import { MarkdownPreview } from "@/components/custom-components/markdown/markdown-preview";
 import dynamic from "next/dynamic";
 import type { Monaco } from "@monaco-editor/react";
 
@@ -82,6 +87,7 @@ interface SnippetDetail {
   description: string;
   framework: string;
   language: string;
+  is_pinned?: boolean;
   snippets_files: SnippetFile[];
   users: {
     username: string;
@@ -200,6 +206,9 @@ export default function SnippetDetailPage({
   } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [markdownMode, setMarkdownMode] = useState<"edit" | "split" | "preview">(
+    "split",
+  );
   const [pendingFileSwitch, setPendingFileSwitch] =
     useState<SnippetFile | null>(null);
 
@@ -218,6 +227,14 @@ export default function SnippetDetailPage({
   const editingFilename = activeDraft?.filename ?? selectedFile?.filename ?? "";
   const editingLanguage =
     activeDraft?.language ?? selectedFile?.language ?? "plaintext";
+  const isMarkdownFile = Boolean(
+    selectedFile &&
+      (editingLanguage.toLowerCase() === "markdown" ||
+        editingFilename.toLowerCase().endsWith(".md") ||
+        editingFilename.toLowerCase().endsWith(".mdx") ||
+        (snippet?.language.toLowerCase() === "markdown" &&
+          editingLanguage.toLowerCase() === "plaintext")),
+  );
   const hasUnsavedChanges = Boolean(
     activeDraft &&
       (activeDraft.content !== undefined ||
@@ -472,6 +489,12 @@ export default function SnippetDetailPage({
                 <Clock className="size-3.5" aria-hidden="true" />
                 Updated {formatRelativeTime(snippet.updated_at || snippet.created_at)}
               </span>
+              <PinSnippetButton
+                snipId={snippet.id}
+                snipTitle={snippet.title}
+                isPinned={Boolean(snippet.is_pinned)}
+                variant="header"
+              />
               <EditSnippetDialog snippet={snippet} />
               <DeleteAlertDialog
                 snipId={snippet.id}
@@ -639,7 +662,41 @@ export default function SnippetDetailPage({
                     </Select>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {isMarkdownFile && (
+                      <div
+                        role="group"
+                        aria-label="Markdown view mode"
+                        className="inline-flex items-center rounded-lg border border-white/[0.1] bg-[#0b0c0e] p-0.5"
+                      >
+                        {(
+                          [
+                            { id: "edit", label: "Edit", icon: Pencil },
+                            { id: "split", label: "Split", icon: Columns2 },
+                            { id: "preview", label: "Preview", icon: Eye },
+                          ] as const
+                        ).map(({ id: modeId, label, icon: Icon }) => {
+                          const active = markdownMode === modeId;
+                          return (
+                            <button
+                              key={modeId}
+                              type="button"
+                              onClick={() => setMarkdownMode(modeId)}
+                              aria-pressed={active}
+                              className={cn(
+                                "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium transition-colors",
+                                active
+                                  ? "bg-[#1e1f2b] text-white shadow-xs"
+                                  : "text-zinc-400 hover:text-zinc-200",
+                              )}
+                            >
+                              <Icon className="size-3.5" aria-hidden="true" />
+                              <span>{label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                     {hasUnsavedChanges && (
                       <span className="text-xs font-medium text-amber-300 px-2 py-1 rounded-md bg-amber-500/10 border border-amber-400/20">
                         Unsaved
@@ -680,30 +737,54 @@ export default function SnippetDetailPage({
                   </div>
                 </div>
 
-                {/* Monaco Editor */}
-                <div className="flex-1 min-h-[400px] md:min-h-0">
-                  <Editor
-                    height="100%"
-                    language={getMonacoLanguage(editingLanguage)}
-                    value={editorContent}
-                    onChange={handleEditorChange}
-                    beforeMount={handleEditorBeforeMount}
-                    theme="snipsnip-dark"
-                    options={{
-                      minimap: { enabled: false },
-                      fontSize: 14,
-                      lineHeight: 22,
-                      fontFamily:
-                        "var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace",
-                      lineNumbers: "on",
-                      scrollBeyondLastLine: false,
-                      wordWrap: "on",
-                      padding: { top: 18, bottom: 18 },
-                      automaticLayout: true,
-                      smoothScrolling: true,
-                      renderLineHighlight: "line",
-                    }}
-                  />
+                {/* Monaco Editor / Markdown Preview */}
+                <div
+                  className={cn(
+                    "flex-1 min-h-[400px] md:min-h-0 overflow-hidden",
+                    isMarkdownFile &&
+                      markdownMode === "split" &&
+                      "grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.07]",
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "min-h-[300px] h-full md:min-h-0",
+                      isMarkdownFile && markdownMode === "preview" && "hidden",
+                    )}
+                  >
+                    <Editor
+                      height="100%"
+                      language={
+                        isMarkdownFile
+                          ? "markdown"
+                          : getMonacoLanguage(editingLanguage)
+                      }
+                      value={editorContent}
+                      onChange={handleEditorChange}
+                      beforeMount={handleEditorBeforeMount}
+                      theme="snipsnip-dark"
+                      options={{
+                        minimap: { enabled: false },
+                        fontSize: 14,
+                        lineHeight: 22,
+                        fontFamily:
+                          "var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace",
+                        lineNumbers: "on",
+                        scrollBeyondLastLine: false,
+                        wordWrap: "on",
+                        padding: { top: 18, bottom: 18 },
+                        automaticLayout: true,
+                        smoothScrolling: true,
+                        renderLineHighlight: "line",
+                      }}
+                    />
+                  </div>
+                  {isMarkdownFile &&
+                    (markdownMode === "split" || markdownMode === "preview") && (
+                      <div className="min-h-[300px] h-full md:min-h-0 overflow-hidden bg-[#0d0e12]">
+                        <MarkdownPreview content={editorContent} />
+                      </div>
+                    )}
                 </div>
               </>
             ) : (

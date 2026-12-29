@@ -38,6 +38,7 @@ const EXT_TO_LANG: Record<string, string> = {
   css: "css",
   json: "json",
   md: "markdown",
+  mdx: "markdown",
   py: "python",
   java: "java",
   go: "go",

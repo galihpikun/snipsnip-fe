@@ -23,6 +23,7 @@ import {
   Clock,
   Code2,
   Folder,
+  Pin,
   Plus,
   RefreshCw,
   Search,
@@ -33,8 +34,10 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { API_URL } from "@/lib/api";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { DeleteAlertDialog } from "../modal/alertDeleteSnippet";
 import { DialogAddSnippet } from "../modal/addSnippets";
+import { PinSnippetButton } from "./pin-snippet-button";
 import useSWR from "swr";
 
 interface SnippetItem {
@@ -46,6 +49,7 @@ interface SnippetItem {
   description: string;
   framework: string;
   language: string;
+  is_pinned?: boolean;
   _count: {
     snippets_files: number;
   };
@@ -139,6 +143,8 @@ export function SnippetGrid() {
         );
       })
       .sort((a, b) => {
+        const pinDiff = Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned));
+        if (pinDiff !== 0) return pinDiff;
         if (sortBy === "title") {
           return a.title.localeCompare(b.title);
         }
@@ -155,6 +161,86 @@ export function SnippetGrid() {
         return bTime - aTime;
       });
   }, [snippets, searchQuery, framework, language, sortBy]);
+
+  const pinnedSnippets = useMemo(
+    () => filteredSnippets.filter((item) => Boolean(item.is_pinned)),
+    [filteredSnippets],
+  );
+
+  const otherSnippets = useMemo(
+    () => filteredSnippets.filter((item) => !item.is_pinned),
+    [filteredSnippets],
+  );
+
+  const renderSnippetCard = (item: SnippetItem) => (
+    <article
+      key={item.id}
+      className={cn(
+        "surface-panel-interactive rounded-xl p-5 flex flex-col justify-between gap-4 group",
+        item.is_pinned && "border-indigo-500/30 bg-[#14151c]",
+      )}
+    >
+      <div className="space-y-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <Link
+            href={`/snippets/${item.id}`}
+            className="flex items-center gap-2.5 min-w-0 flex-1"
+          >
+            <div className="p-2 rounded-lg bg-indigo-500/12 border border-indigo-400/20 text-indigo-400 shrink-0">
+              <Code2 className="size-4" aria-hidden="true" />
+            </div>
+            <h2 className="font-semibold text-[15px] text-white group-hover:text-indigo-300 transition-colors truncate">
+              {item.title}
+            </h2>
+          </Link>
+          <div className="flex items-center gap-0.5 shrink-0">
+            <PinSnippetButton
+              snipId={item.id}
+              snipTitle={item.title}
+              isPinned={Boolean(item.is_pinned)}
+            />
+            <DeleteAlertDialog
+              snipId={item.id}
+              snipTitle={item.title}
+            />
+          </div>
+        </div>
+
+        <Link href={`/snippets/${item.id}`} className="block">
+          <p className="text-sm text-zinc-400 line-clamp-2 min-h-[40px] leading-relaxed">
+            {item.description}
+          </p>
+        </Link>
+      </div>
+
+      <Link
+        href={`/snippets/${item.id}`}
+        className="space-y-3.5 block"
+      >
+        <div className="flex flex-wrap gap-1.5">
+          <span className="text-xs font-medium px-2 py-0.5 bg-indigo-500/15 text-indigo-300 border border-indigo-400/20 rounded-md">
+            {item.framework}
+          </span>
+          <span className="text-xs font-medium px-2 py-0.5 bg-white/[0.05] text-zinc-300 border border-white/[0.08] rounded-md">
+            {item.language}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between text-xs text-zinc-400 border-t border-white/[0.06] pt-3">
+          <span className="inline-flex items-center gap-1.5">
+            <Folder className="size-3.5" aria-hidden="true" />
+            {item._count.snippets_files}{" "}
+            {item._count.snippets_files === 1 ? "file" : "files"}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="size-3.5" aria-hidden="true" />
+            Updated{" "}
+            {formatRelativeTime(item.updated_at || item.created_at)}
+          </span>
+        </div>
+      </Link>
+    </article>
+  );
 
   const hasActiveFilters =
     searchQuery.trim() !== "" || framework !== "all" || language !== "all";
@@ -410,66 +496,43 @@ export function SnippetGrid() {
             </Empty>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredSnippets.map((item) => (
-              <article
-                key={item.id}
-                className="surface-panel-interactive rounded-xl p-5 flex flex-col justify-between gap-4 group"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <Link
-                      href={`/snippets/${item.id}`}
-                      className="flex items-center gap-2.5 min-w-0 flex-1"
-                    >
-                      <div className="p-2 rounded-lg bg-indigo-500/12 border border-indigo-400/20 text-indigo-400 shrink-0">
-                        <Code2 className="size-4" aria-hidden="true" />
-                      </div>
-                      <h2 className="font-semibold text-[15px] text-white group-hover:text-indigo-300 transition-colors truncate">
-                        {item.title}
-                      </h2>
-                    </Link>
-                    <DeleteAlertDialog
-                      snipId={item.id}
-                      snipTitle={item.title}
-                    />
-                  </div>
-
-                  <Link href={`/snippets/${item.id}`} className="block">
-                    <p className="text-sm text-zinc-400 line-clamp-2 min-h-[40px] leading-relaxed">
-                      {item.description}
-                    </p>
-                  </Link>
+          <div className="space-y-8">
+            {pinnedSnippets.length > 0 && (
+              <section aria-label="Pinned snippets" className="space-y-3.5">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <Pin
+                    className="size-4 text-indigo-400 fill-indigo-400"
+                    aria-hidden="true"
+                  />
+                  <h2>Pinned</h2>
+                  <span className="text-xs font-normal text-zinc-400 tabular-nums">
+                    ({pinnedSnippets.length})
+                  </span>
                 </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {pinnedSnippets.map(renderSnippetCard)}
+                </div>
+              </section>
+            )}
 
-                <Link
-                  href={`/snippets/${item.id}`}
-                  className="space-y-3.5 block"
-                >
-                  <div className="flex flex-wrap gap-1.5">
-                    <span className="text-xs font-medium px-2 py-0.5 bg-indigo-500/15 text-indigo-300 border border-indigo-400/20 rounded-md">
-                      {item.framework}
+            {otherSnippets.length > 0 && (
+              <section
+                aria-label={pinnedSnippets.length > 0 ? "All snippets" : "Snippets"}
+                className="space-y-3.5"
+              >
+                {pinnedSnippets.length > 0 && (
+                  <h2 className="text-sm font-semibold text-zinc-300">
+                    All snippets
+                    <span className="ml-2 text-xs font-normal text-zinc-400 tabular-nums">
+                      ({otherSnippets.length})
                     </span>
-                    <span className="text-xs font-medium px-2 py-0.5 bg-white/[0.05] text-zinc-300 border border-white/[0.08] rounded-md">
-                      {item.language}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs text-zinc-400 border-t border-white/[0.06] pt-3">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Folder className="size-3.5" aria-hidden="true" />
-                      {item._count.snippets_files}{" "}
-                      {item._count.snippets_files === 1 ? "file" : "files"}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock className="size-3.5" aria-hidden="true" />
-                      Updated{" "}
-                      {formatRelativeTime(item.updated_at || item.created_at)}
-                    </span>
-                  </div>
-                </Link>
-              </article>
-            ))}
+                  </h2>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {otherSnippets.map(renderSnippetCard)}
+                </div>
+              </section>
+            )}
           </div>
         )}
       </main>

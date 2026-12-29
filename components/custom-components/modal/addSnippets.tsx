@@ -38,6 +38,7 @@ const LANGUAGE_PRESETS = [
   "Go",
   "Rust",
   "SQL",
+  "Markdown",
 ];
 
 interface DialogAddSnippetProps {
