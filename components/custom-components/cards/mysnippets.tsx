@@ -11,6 +11,15 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
   Select,
   SelectContent,
   SelectGroup,
@@ -30,7 +39,7 @@ import {
   X,
 } from "lucide-react";
 import Cookies from "js-cookie";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { API_URL } from "@/lib/api";
 import Link from "next/link";
@@ -98,8 +107,35 @@ const fetcher = async (url: string) => {
 
 type SortOption = "updated" | "newest" | "title" | "files";
 
+const SNIPPETS_PER_PAGE = 6;
+
+function getPageItems(
+  current: number,
+  total: number,
+): Array<number | "ellipsis-start" | "ellipsis-end"> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= 3) {
+    return [1, 2, 3, 4, "ellipsis-end", total];
+  }
+  if (current >= total - 2) {
+    return [1, "ellipsis-start", total - 3, total - 2, total - 1, total];
+  }
+  return [
+    1,
+    "ellipsis-start",
+    current - 1,
+    current,
+    current + 1,
+    "ellipsis-end",
+    total,
+  ];
+}
+
 export function SnippetGrid() {
   const searchParams = useSearchParams();
+  const allSnippetsRef = useRef<HTMLElement>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [framework, setFramework] = useState<string>(
     searchParams.get("framework") || "all",
@@ -108,6 +144,7 @@ export function SnippetGrid() {
     searchParams.get("language") || "all",
   );
   const [sortBy, setSortBy] = useState<SortOption>("updated");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const {
     data: snippets,
@@ -171,6 +208,27 @@ export function SnippetGrid() {
     () => filteredSnippets.filter((item) => !item.is_pinned),
     [filteredSnippets],
   );
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(otherSnippets.length / SNIPPETS_PER_PAGE),
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStartIndex = (safePage - 1) * SNIPPETS_PER_PAGE;
+  const paginatedSnippets = otherSnippets.slice(
+    pageStartIndex,
+    pageStartIndex + SNIPPETS_PER_PAGE,
+  );
+  const pageItems = getPageItems(safePage, totalPages);
+
+  function goToPage(page: number) {
+    const next = Math.max(1, Math.min(page, totalPages));
+    setCurrentPage(next);
+    allSnippetsRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
 
   const renderSnippetCard = (item: SnippetItem) => (
     <article
@@ -249,6 +307,7 @@ export function SnippetGrid() {
     setSearchQuery("");
     setFramework("all");
     setLanguage("all");
+    setCurrentPage(1);
   }
 
   return (
@@ -278,7 +337,10 @@ export function SnippetGrid() {
               <Input
                 type="search"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
                 placeholder="Search snippets..."
                 aria-label="Search snippets"
                 className="h-10 pl-9 pr-9 bg-[#121316]/90 border-white/[0.1] text-zinc-100 placeholder:text-zinc-400 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/30 w-full"
@@ -286,7 +348,10 @@ export function SnippetGrid() {
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => {
+                    setSearchQuery("");
+                    setCurrentPage(1);
+                  }}
                   aria-label="Clear search"
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-7 items-center justify-center rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.08]"
                 >
@@ -304,7 +369,13 @@ export function SnippetGrid() {
         {!isLoading && !error && snippets && snippets.length > 0 && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <Select value={framework} onValueChange={setFramework}>
+              <Select
+                value={framework}
+                onValueChange={(value) => {
+                  setFramework(value);
+                  setCurrentPage(1);
+                }}
+              >
                 <SelectTrigger
                   aria-label="Filter by framework"
                   className="h-10 min-w-[155px] bg-[#121316] border-white/[0.09] text-zinc-200"
@@ -323,7 +394,13 @@ export function SnippetGrid() {
                 </SelectContent>
               </Select>
 
-              <Select value={language} onValueChange={setLanguage}>
+              <Select
+                value={language}
+                onValueChange={(value) => {
+                  setLanguage(value);
+                  setCurrentPage(1);
+                }}
+              >
                 <SelectTrigger
                   aria-label="Filter by language"
                   className="h-10 min-w-[150px] bg-[#121316] border-white/[0.09] text-zinc-200"
@@ -360,7 +437,10 @@ export function SnippetGrid() {
               <span className="text-xs text-zinc-400 shrink-0">Sort by</span>
               <Select
                 value={sortBy}
-                onValueChange={(value) => setSortBy(value as SortOption)}
+                onValueChange={(value) => {
+                  setSortBy(value as SortOption);
+                  setCurrentPage(1);
+                }}
               >
                 <SelectTrigger
                   aria-label="Sort snippets"
@@ -517,20 +597,101 @@ export function SnippetGrid() {
 
             {otherSnippets.length > 0 && (
               <section
+                ref={allSnippetsRef}
                 aria-label={pinnedSnippets.length > 0 ? "All snippets" : "Snippets"}
-                className="space-y-3.5"
+                className="space-y-4 scroll-mt-28"
               >
-                {pinnedSnippets.length > 0 && (
-                  <h2 className="text-sm font-semibold text-zinc-300">
-                    All snippets
-                    <span className="ml-2 text-xs font-normal text-zinc-400 tabular-nums">
-                      ({otherSnippets.length})
-                    </span>
-                  </h2>
+                {(pinnedSnippets.length > 0 || totalPages > 1) && (
+                  <div className="flex items-center justify-between gap-3">
+                    {pinnedSnippets.length > 0 ? (
+                      <h2 className="text-sm font-semibold text-zinc-300">
+                        All snippets
+                        <span className="ml-2 text-xs font-normal text-zinc-400 tabular-nums">
+                          ({otherSnippets.length})
+                        </span>
+                      </h2>
+                    ) : (
+                      <div />
+                    )}
+                    {totalPages > 1 && (
+                      <p className="text-xs text-zinc-400 tabular-nums">
+                        Showing {pageStartIndex + 1}–
+                        {Math.min(
+                          pageStartIndex + SNIPPETS_PER_PAGE,
+                          otherSnippets.length,
+                        )}{" "}
+                        of {otherSnippets.length}
+                      </p>
+                    )}
+                  </div>
                 )}
+
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {otherSnippets.map(renderSnippetCard)}
+                  {paginatedSnippets.map(renderSnippetCard)}
                 </div>
+
+                {totalPages > 1 && (
+                  <Pagination className="pt-2">
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          href="#"
+                          aria-disabled={safePage === 1}
+                          tabIndex={safePage === 1 ? -1 : undefined}
+                          className={cn(
+                            "text-zinc-300 hover:text-white hover:bg-white/[0.06]",
+                            safePage === 1 && "pointer-events-none opacity-40",
+                          )}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (safePage > 1) goToPage(safePage - 1);
+                          }}
+                        />
+                      </PaginationItem>
+
+                      {pageItems.map((item) => (
+                        <PaginationItem key={item}>
+                          {typeof item === "number" ? (
+                            <PaginationLink
+                              href="#"
+                              isActive={item === safePage}
+                              className={cn(
+                                item === safePage
+                                  ? "border-indigo-400/40 bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25 hover:text-white"
+                                  : "text-zinc-300 hover:text-white hover:bg-white/[0.06]",
+                              )}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                goToPage(item);
+                              }}
+                            >
+                              {item}
+                            </PaginationLink>
+                          ) : (
+                            <PaginationEllipsis className="text-zinc-500" />
+                          )}
+                        </PaginationItem>
+                      ))}
+
+                      <PaginationItem>
+                        <PaginationNext
+                          href="#"
+                          aria-disabled={safePage === totalPages}
+                          tabIndex={safePage === totalPages ? -1 : undefined}
+                          className={cn(
+                            "text-zinc-300 hover:text-white hover:bg-white/[0.06]",
+                            safePage === totalPages &&
+                              "pointer-events-none opacity-40",
+                          )}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (safePage < totalPages) goToPage(safePage + 1);
+                          }}
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                )}
               </section>
             )}
           </div>
