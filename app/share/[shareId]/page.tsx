@@ -442,37 +442,49 @@ export default function SharedSnippetPage({
                 </div>
               </div>
 
-              <div className="flex-1 min-h-[400px] md:min-h-0 overflow-hidden">
+              <div
+                className={cn(
+                  "min-w-0 overflow-hidden",
+                  isMarkdownFile && markdownView === "preview"
+                    ? "flex-1 min-h-[400px] md:min-h-0"
+                    : "flex-none h-[65vh] min-h-[420px] w-full md:flex-1 md:h-auto md:min-h-0",
+                )}
+              >
                 {isMarkdownFile && markdownView === "preview" ? (
                   <MarkdownPreview content={fileContent} />
                 ) : (
-                  <Editor
-                    height="100%"
-                    language={
-                      isMarkdownFile
-                        ? "markdown"
-                        : getMonacoLanguage(fileLanguage)
-                    }
-                    value={fileContent}
-                    beforeMount={handleEditorBeforeMount}
-                    theme="snipsnip-dark"
-                    options={{
-                      readOnly: true,
-                      domReadOnly: true,
-                      minimap: { enabled: false },
-                      fontSize: 14,
-                      lineHeight: 22,
-                      fontFamily:
-                        "var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace",
-                      lineNumbers: "on",
-                      scrollBeyondLastLine: false,
-                      wordWrap: "on",
-                      padding: { top: 18, bottom: 18 },
-                      automaticLayout: true,
-                      smoothScrolling: true,
-                      renderLineHighlight: "none",
-                    }}
-                  />
+                  <div className="h-full w-full min-w-0">
+                    <Editor
+                      height="100%"
+                      language={
+                        isMarkdownFile
+                          ? "markdown"
+                          : getMonacoLanguage(fileLanguage)
+                      }
+                      value={fileContent}
+                      beforeMount={handleEditorBeforeMount}
+                      theme="snipsnip-dark"
+                      options={{
+                        readOnly: true,
+                        domReadOnly: true,
+                        minimap: { enabled: false },
+                        fontSize: 14,
+                        lineHeight: 22,
+                        fontFamily:
+                          "var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace",
+                        lineNumbers: "on",
+                        scrollBeyondLastLine: false,
+                        wordWrap: "on",
+                        padding: { top: 18, bottom: 18 },
+                        automaticLayout: true,
+                        smoothScrolling: true,
+                        renderLineHighlight: "none",
+                        scrollbar: {
+                          alwaysConsumeMouseWheel: false,
+                        },
+                      }}
+                    />
+                  </div>
                 )}
               </div>
             </>

@@ -744,15 +744,20 @@ export default function SnippetDetailPage({
                 {/* Monaco Editor / Markdown Preview */}
                 <div
                   className={cn(
-                    "flex-1 min-h-[400px] md:min-h-0 overflow-hidden",
-                    isMarkdownFile &&
-                      markdownMode === "split" &&
-                      "grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.07]",
+                    "min-w-0",
+                    isMarkdownFile && markdownMode === "split"
+                      ? "flex-none md:flex-1 min-h-[400px] md:min-h-0 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.07]"
+                      : isMarkdownFile && markdownMode === "preview"
+                        ? "flex-1 min-h-[400px] md:min-h-0 overflow-hidden"
+                        : "flex-none h-[65vh] min-h-[420px] w-full md:flex-1 md:h-auto md:min-h-0 overflow-hidden",
                   )}
                 >
                   <div
                     className={cn(
-                      "min-h-[300px] h-full md:min-h-0",
+                      "w-full min-w-0",
+                      isMarkdownFile && markdownMode === "split"
+                        ? "h-[420px] lg:h-full lg:min-h-0"
+                        : "h-full",
                       isMarkdownFile && markdownMode === "preview" && "hidden",
                     )}
                   >
@@ -780,12 +785,22 @@ export default function SnippetDetailPage({
                         automaticLayout: true,
                         smoothScrolling: true,
                         renderLineHighlight: "line",
+                        scrollbar: {
+                          alwaysConsumeMouseWheel: false,
+                        },
                       }}
                     />
                   </div>
                   {isMarkdownFile &&
                     (markdownMode === "split" || markdownMode === "preview") && (
-                      <div className="min-h-[300px] h-full md:min-h-0 overflow-hidden bg-[#0d0e12]">
+                      <div
+                        className={cn(
+                          "min-w-0 overflow-hidden bg-[#0d0e12]",
+                          markdownMode === "split"
+                            ? "min-h-[320px] lg:h-full lg:min-h-0"
+                            : "min-h-[300px] h-full md:min-h-0",
+                        )}
+                      >
                         <MarkdownPreview content={editorContent} />
                       </div>
                     )}
