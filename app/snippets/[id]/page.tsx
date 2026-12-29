@@ -51,6 +51,7 @@ import { AddSnippetFileDialog } from "@/components/custom-components/modal/addSn
 import { DeleteFileAlertDialog } from "@/components/custom-components/modal/alertDeleteFile";
 import { DeleteAlertDialog } from "@/components/custom-components/modal/alertDeleteSnippet";
 import { PinSnippetButton } from "@/components/custom-components/cards/pin-snippet-button";
+import { ShareSnippetDialog } from "@/components/custom-components/modal/shareSnippet";
 import { MarkdownPreview } from "@/components/custom-components/markdown/markdown-preview";
 import dynamic from "next/dynamic";
 import type { Monaco } from "@monaco-editor/react";
@@ -88,6 +89,8 @@ interface SnippetDetail {
   framework: string;
   language: string;
   is_pinned?: boolean;
+  is_public?: boolean;
+  share_id?: string | null;
   snippets_files: SnippetFile[];
   users: {
     username: string;
@@ -489,6 +492,7 @@ export default function SnippetDetailPage({
                 <Clock className="size-3.5" aria-hidden="true" />
                 Updated {formatRelativeTime(snippet.updated_at || snippet.created_at)}
               </span>
+              <ShareSnippetDialog snippet={snippet} />
               <PinSnippetButton
                 snipId={snippet.id}
                 snipTitle={snippet.title}
