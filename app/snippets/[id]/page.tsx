@@ -443,7 +443,7 @@ export default function SnippetDetailPage({
   }
 
   return (
-    <div className="bg-[#0b0c0e] min-h-screen md:h-screen flex flex-col md:flex-row w-full text-zinc-100 md:overflow-hidden">
+    <div className="bg-[#0b0c0e] min-h-dvh md:h-dvh flex flex-col md:flex-row w-full text-zinc-100 md:overflow-hidden">
       <Sidebar />
 
       <main className="flex-1 flex flex-col min-w-0 md:overflow-hidden">
@@ -594,7 +594,7 @@ export default function SnippetDetailPage({
           </aside>
 
           {/* Code Editor Panel */}
-          <section className="flex-1 flex flex-col min-w-0 min-h-[460px] md:min-h-0 bg-[#0d0e12]">
+          <section className="flex-1 flex flex-col min-w-0 min-h-[420px] md:min-h-0 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:pb-0 bg-[#0d0e12]">
             {selectedFile ? (
               <>
                 {/* Editor Toolbar */}
@@ -749,7 +749,7 @@ export default function SnippetDetailPage({
                       ? "flex-none md:flex-1 min-h-[400px] md:min-h-0 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.07]"
                       : isMarkdownFile && markdownMode === "preview"
                         ? "flex-1 min-h-[400px] md:min-h-0 overflow-hidden"
-                        : "flex-none h-[65vh] min-h-[420px] w-full md:flex-1 md:h-auto md:min-h-0 overflow-hidden",
+                        : "flex-none h-[60dvh] min-h-[380px] w-full md:flex-1 md:h-auto md:min-h-0 overflow-hidden",
                   )}
                 >
                   <div
@@ -781,7 +781,7 @@ export default function SnippetDetailPage({
                         lineNumbers: "on",
                         scrollBeyondLastLine: false,
                         wordWrap: "on",
-                        padding: { top: 18, bottom: 18 },
+                        padding: { top: 18, bottom: 48 },
                         automaticLayout: true,
                         smoothScrolling: true,
                         renderLineHighlight: "line",

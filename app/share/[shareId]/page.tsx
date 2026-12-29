@@ -247,7 +247,7 @@ export default function SharedSnippetPage({
   }
 
   return (
-    <div className="bg-[#0b0c0e] min-h-screen md:h-screen flex flex-col w-full text-zinc-100 md:overflow-hidden">
+    <div className="bg-[#0b0c0e] min-h-dvh md:h-dvh flex flex-col w-full text-zinc-100 md:overflow-hidden">
       {/* Compact Read-Only Header */}
       <header className="surface-glass-bar shrink-0 px-5 sm:px-7 py-4">
         <div className="mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -366,7 +366,7 @@ export default function SharedSnippetPage({
         </aside>
 
         {/* Code Viewer Panel */}
-        <section className="flex-1 flex flex-col min-w-0 min-h-[460px] md:min-h-0 bg-[#0d0e12]">
+        <section className="flex-1 flex flex-col min-w-0 min-h-[420px] md:min-h-0 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:pb-0 bg-[#0d0e12]">
           {selectedFile ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 bg-[#121316] border-b border-white/[0.07] shrink-0">
@@ -447,7 +447,7 @@ export default function SharedSnippetPage({
                   "min-w-0 overflow-hidden",
                   isMarkdownFile && markdownView === "preview"
                     ? "flex-1 min-h-[400px] md:min-h-0"
-                    : "flex-none h-[65vh] min-h-[420px] w-full md:flex-1 md:h-auto md:min-h-0",
+                    : "flex-none h-[60dvh] min-h-[380px] w-full md:flex-1 md:h-auto md:min-h-0",
                 )}
               >
                 {isMarkdownFile && markdownView === "preview" ? (
@@ -475,7 +475,7 @@ export default function SharedSnippetPage({
                         lineNumbers: "on",
                         scrollBeyondLastLine: false,
                         wordWrap: "on",
-                        padding: { top: 18, bottom: 18 },
+                        padding: { top: 18, bottom: 48 },
                         automaticLayout: true,
                         smoothScrolling: true,
                         renderLineHighlight: "none",
